@@ -2,6 +2,7 @@ import { ZipArchive } from "archiver";
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { finished } from "stream/promises";
 import type { Response } from "express";
 
 import { one, type Db } from "./db/queries.js";
@@ -114,11 +115,12 @@ export async function streamExport(
     archive.file(snapshot, { name: "data/bar.db" });
     if (includeUploads) archive.directory(uploadsDir, "uploads");
 
-    try {
-      await archive.finalize();
-    } catch (error) {
-      giveUp(error);
-    }
+    // A download cancelled part way stops the archive, and a stopped archive
+    // never finishes. So also stop waiting once the browser has gone, or the
+    // copy of the database below would never be cleaned up.
+    const browserGone = finished(res).catch(() => undefined);
+    const done = archive.finalize().catch(giveUp);
+    await Promise.race([done, browserGone]);
   } finally {
     await fs.promises.rm(workDir, { recursive: true, force: true });
   }
