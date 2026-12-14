@@ -5,6 +5,7 @@ import { useTranslation } from "../utils/translations";
 import Field from "./Field";
 import ToggleRow from "./ToggleRow";
 import { nextTimeOfDay, timeOfDay } from "../utils/lastOrders";
+import { ApiError } from "../utils/api";
 
 const INPUT =
   "h-14 px-3.5 rounded-md border border-border bg-surface-raised text-body focus:outline-none focus:border-border-strong focus:shadow-focus";
@@ -32,6 +33,7 @@ const SettingsTab: React.FC = () => {
     maxActiveOrders: currentBar?.max_active_orders ?? 1,
     newGuestPassword: "",
     newBartenderPassword: "",
+    currentBartenderPassword: "",
   });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -86,7 +88,10 @@ const SettingsTab: React.FC = () => {
             ? { newGuestPassword: form.newGuestPassword }
             : {}),
           ...(form.newBartenderPassword
-            ? { newBartenderPassword: form.newBartenderPassword }
+            ? {
+                newBartenderPassword: form.newBartenderPassword,
+                currentBartenderPassword: form.currentBartenderPassword,
+              }
             : {}),
         }),
       });
@@ -96,13 +101,20 @@ const SettingsTab: React.FC = () => {
         ...prev,
         newGuestPassword: "",
         newBartenderPassword: "",
+        currentBartenderPassword: "",
       }));
       // The app reads in whatever the bar is set to, so this takes effect
       // on the screen you are looking at.
       setLanguage(bar.language);
       setSaved(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save settings");
+      setError(
+        err instanceof ApiError && err.code === "password_incorrect"
+          ? t("errorWrongPassword")
+          : err instanceof Error
+            ? err.message
+            : "Failed to save settings"
+      );
     } finally {
       setSaving(false);
       setLoading(false);
@@ -232,6 +244,23 @@ const SettingsTab: React.FC = () => {
                   className={INPUT}
                 />
               </Field>
+
+              {/* Asked for only when changing it, so a tablet left signed in
+              can't be used to lock the host out. */}
+              {form.newBartenderPassword && (
+                <Field label={t("currentBartenderCode")}>
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    value={form.currentBartenderPassword}
+                    onChange={(e) =>
+                      update({ currentBartenderPassword: e.target.value })
+                    }
+                    className={INPUT}
+                  />
+                </Field>
+              )}
 
               <div className="flex flex-col gap-1.5">
                 <span className="text-label">{t("guestLink")}</span>

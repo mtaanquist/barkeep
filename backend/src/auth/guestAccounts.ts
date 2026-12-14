@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import type { Regular } from "../../../shared/types.js";
 import { HASH_ROUNDS } from "../config.js";
 import { HttpError } from "../http.js";
+import { signOutRegular } from "./signOut.js";
 import {
   all,
   findGuestAccount,
@@ -165,6 +166,8 @@ export async function changeGuestPassword(
 
   const passwordHash = await bcrypt.hash(newPassword, HASH_ROUNDS);
   run(db, "UPDATE guest_accounts SET password_hash = ? WHERE id = ?", passwordHash, account.id);
+  // Whoever learned the old password is signed out with it.
+  signOutRegular(db, account.id);
 }
 
 /** The regulars a bar has, for the bartender's list. No hashes leave here. */
@@ -241,6 +244,9 @@ export function renameRegular(
     );
   })();
 
+  // Their sign-in carried the old name, so it ends with it.
+  signOutRegular(db, account.id);
+
   return { id: account.id, name: trimmed, created_at: account.created_at };
 }
 
@@ -273,4 +279,6 @@ export async function setRegularPassword(
 
   const passwordHash = await bcrypt.hash(trimmed, HASH_ROUNDS);
   run(db, "UPDATE guest_accounts SET password_hash = ? WHERE id = ?", passwordHash, account.id);
+  // Whoever learned the old password is signed out with it.
+  signOutRegular(db, account.id);
 }

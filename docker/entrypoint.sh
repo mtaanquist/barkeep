@@ -6,9 +6,10 @@ UPLOADS_DIR="${UPLOADS_DIR:-/app/uploads}"
 
 mkdir -p "$DATA_DIR" "$UPLOADS_DIR"
 
-# Runs as root unless PUID/PGID are set, which matches how existing data was
-# created. When they are set, fix ownership first so nothing breaks.
-if [ "$(id -u)" = "0" ] && [ -n "${PUID}${PGID}" ]; then
+# Runs as a normal user (1000:1000 unless PUID/PGID say otherwise), not root,
+# so a bad photo can't hand over the whole container. Files left owned by root
+# by older versions are handed over first, so existing data keeps working.
+if [ "$(id -u)" = "0" ]; then
     uid="${PUID:-1000}"
     gid="${PGID:-1000}"
 

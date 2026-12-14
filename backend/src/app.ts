@@ -17,7 +17,14 @@ import {
 } from "./config.js";
 import { errorReply, route } from "./http.js";
 import { attachSession } from "./auth/middleware.js";
-import { adminLoginLimiter, guestLoginLimiter } from "./rateLimit.js";
+import {
+  adminLoginLimiter,
+  barCreationLimiter,
+  bartenderLoginsPerBar,
+  guestLoginLimiter,
+  guestLoginsPerBar,
+  operatorLoginsOverall,
+} from "./rateLimit.js";
 import { createRealtime } from "./realtime.js";
 import type { Db } from "./db/queries.js";
 
@@ -129,7 +136,7 @@ export function createApp({
   app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 
   // Reads the sign-in cookie, if any, before the routes and the live feed run.
-  app.use(attachSession);
+  app.use(attachSession(db));
 
   if (requestLogging) {
     app.use((req, _res, next) => {
@@ -185,10 +192,12 @@ export function createApp({
   if (rateLimit) {
     const admin = adminLoginLimiter();
     const guest = guestLoginLimiter();
-    app.use("/api/auth/bartender", admin);
-    app.use("/api/operator/login", admin);
-    app.use("/api/auth/guest", guest);
-    app.use("/api/bars/:id/guest-token-login", guest);
+    const guestPerBar = guestLoginsPerBar();
+    app.use("/api/auth/bartender", admin, bartenderLoginsPerBar());
+    app.use("/api/operator/login", admin, operatorLoginsOverall());
+    app.use("/api/auth/guest", guest, guestPerBar);
+    app.use("/api/bars/:id/guest-token-login", guest, guestPerBar);
+    app.post("/api/bars", barCreationLimiter());
   }
 
   app.use("/api/bars", createBarRoutes({ db, publicUrl }));
