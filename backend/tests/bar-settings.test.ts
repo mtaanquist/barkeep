@@ -157,11 +157,18 @@ describe("what a host can set on a bar", () => {
         .post("/api/auth/bartender")
         .send({ barId: ownBarId, password: "letmein" });
 
-    it("clears the switch and the time when the bartender arrives", async () => {
-      await setOwnBar({
-        ordersClosed: true,
-        lastOrdersAt: new Date(Date.now() - 60_000).toISOString(),
-      });
+    const hoursAgo = (h: number) => Date.now() - h * 60 * 60 * 1000;
+
+    /** Closed at last night's party: the switch and the time, hours ago. */
+    const closedLastNight = () =>
+      db
+        .prepare(
+          "UPDATE bars SET orders_closed = 1, orders_closed_at = ?, last_orders_at = ? WHERE id = ?"
+        )
+        .run(hoursAgo(10), new Date(hoursAgo(10)).toISOString(), ownBarId);
+
+    it("clears last night's switch and time when the bartender arrives", async () => {
+      closedLastNight();
       expect((await orderAtOwnBar()).status).toBe(400);
 
       const signedIn = await signInAsBartender();
@@ -172,6 +179,56 @@ describe("what a host can set on a bar", () => {
         last_orders_at: null,
       });
       expect((await orderAtOwnBar()).status).toBe(201);
+    });
+
+    // A second tablet signing in at the same party is not the bar opening.
+    it("keeps the switch if it was turned on tonight", async () => {
+      await setOwnBar({ ordersClosed: true });
+
+      const signedIn = await signInAsBartender();
+
+      expect(signedIn.body.bar).toMatchObject({ orders_closed: 1 });
+      expect((await orderAtOwnBar()).status).toBe(400);
+    });
+
+    it("keeps a last-orders time that passed a moment ago", async () => {
+      const lastOrders = new Date(Date.now() - 10 * 60_000).toISOString();
+      await setOwnBar({ lastOrdersAt: lastOrders });
+
+      const signedIn = await signInAsBartender();
+
+      expect(signedIn.body.bar).toMatchObject({ last_orders_at: lastOrders });
+      expect((await orderAtOwnBar()).status).toBe(400);
+    });
+
+    it("keeps a last-orders time that is still to come", async () => {
+      const lastOrders = new Date(Date.now() + 60 * 60_000).toISOString();
+      await setOwnBar({ lastOrdersAt: lastOrders });
+
+      const signedIn = await signInAsBartender();
+
+      expect(signedIn.body.bar).toMatchObject({ last_orders_at: lastOrders });
+    });
+
+    // Saving Settings again must not make an old closing look like tonight's.
+    it("keeps the time the switch was first turned on", async () => {
+      closedLastNight();
+      await setOwnBar({ ordersClosed: true });
+
+      const signedIn = await signInAsBartender();
+
+      expect(signedIn.body.bar).toMatchObject({ orders_closed: 0 });
+    });
+
+    // Closed before the upgrade, so with no time recorded: as long ago.
+    it("reopens a bar closed before the time was recorded", async () => {
+      db.prepare(
+        "UPDATE bars SET orders_closed = 1, orders_closed_at = NULL WHERE id = ?"
+      ).run(ownBarId);
+
+      const signedIn = await signInAsBartender();
+
+      expect(signedIn.body.bar).toMatchObject({ orders_closed: 0 });
     });
 
     it("leaves a bar that was already open alone", async () => {
