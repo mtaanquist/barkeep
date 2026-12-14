@@ -83,6 +83,7 @@ export interface TranslationMap {
   guestCode: string;
   guestCodeHelp: string;
   bartenderCode: string;
+  currentBartenderCode: string;
   changeCode: string;
   codeUnchanged: string;
   guestLink: string;
@@ -441,6 +442,7 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     guestCode: "Guest code",
     guestCodeHelp: "Shared with guests along with the QR code.",
     bartenderCode: "Bartender code",
+    currentBartenderCode: "Current bartender code",
     changeCode: "Change",
     codeUnchanged: "Leave blank to keep the one you have.",
     guestLink: "Guest link",
@@ -814,6 +816,7 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     guestCode: "Gæstekode",
     guestCodeHelp: "Deles med gæsterne sammen med QR-koden.",
     bartenderCode: "Bartenderkode",
+    currentBartenderCode: "Nuværende bartenderkode",
     changeCode: "Skift",
     codeUnchanged: "Lad feltet stå tomt for at beholde den, du har.",
     guestLink: "Gæstelink",

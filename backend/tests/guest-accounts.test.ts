@@ -156,16 +156,17 @@ describe("existing guests keep what's theirs", () => {
       .send({ drinkId });
     expect(marked.status).toBe(201);
 
-    // Now Ada claims her name.
-    await tokenLogin(app, barId, token, {
+    // Now Ada claims her name, and signs in with it.
+    const claimed = await tokenLogin(app, barId, token, {
       customerName: "Ada",
       accountPassword: "secret",
     });
+    const asAda = claimed.headers["set-cookie"] as unknown as string[];
 
     // The favourite from before is still hers.
     const favourites = await request(app)
       .get(`/api/drinks/bar/${barId}/favourites/Ada`)
-      .set("Cookie", anon);
+      .set("Cookie", asAda);
     expect(favourites.status).toBe(200);
     expect(favourites.body).toHaveLength(1);
   });
@@ -374,7 +375,10 @@ describe("the bartender resetting a regular's password", () => {
 
     const asGuest = await request(app)
       .put(`/api/bars/${barId}/regulars/${accountId}/password`)
-      .set("Cookie", sessionCookie({ barId, role: "guest", name: "Ada" }))
+      .set(
+        "Cookie",
+        sessionCookie({ barId, role: "guest", name: "Ada", authenticated: true })
+      )
       .send({ newPassword: "freshone" });
     expect(asGuest.status).toBe(403);
   });
@@ -416,7 +420,10 @@ describe("claiming a name from inside the bar", () => {
 
     const res = await request(app)
       .post("/api/auth/guest/claim")
-      .set("Cookie", sessionCookie({ barId, role: "guest", name: "Ada" }))
+      .set(
+        "Cookie",
+        sessionCookie({ barId, role: "guest", name: "Ada", authenticated: true })
+      )
       .send({ password: "secret" });
 
     expect(res.status).toBe(409);

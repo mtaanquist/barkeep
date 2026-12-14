@@ -7,30 +7,31 @@ import {
   type Session,
 } from "./session.js";
 import { readOperatorCookie, verifyOperator } from "./operator.js";
+import { stillSignedIn } from "./signOut.js";
+import type { Db } from "../db/queries.js";
 
 /**
  * Resolves the cookie to a session and leaves it on `res.locals` for routes to
  * read. It never turns anyone away — each route decides what it needs. Runs
- * before the routes so the live feed sees it too.
+ * before the routes so the live feed sees it too. A cookie that has been
+ * signed out since it was made counts as no session at all.
  */
-export function attachSession(
-  req: Request,
-  res: Response,
-  next: NextFunction
-): void {
-  const token = readSessionCookie(req);
-  const payload = token ? verifySession(token) : null;
+export function attachSession(db: Db) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const token = readSessionCookie(req);
+    const payload = token ? verifySession(token) : null;
 
-  if (payload) {
-    res.locals["session"] = {
-      barId: payload.barId,
-      role: payload.role,
-      ...(payload.name !== undefined ? { name: payload.name } : {}),
-      ...(payload.authenticated ? { authenticated: true } : {}),
-    } satisfies Session;
-  }
+    if (payload && stillSignedIn(db, payload)) {
+      res.locals["session"] = {
+        barId: payload.barId,
+        role: payload.role,
+        ...(payload.name !== undefined ? { name: payload.name } : {}),
+        ...(payload.authenticated ? { authenticated: true } : {}),
+      } satisfies Session;
+    }
 
-  next();
+    next();
+  };
 }
 
 /** The session on this reply, if the cookie checked out. */

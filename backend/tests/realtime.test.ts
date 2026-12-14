@@ -216,7 +216,8 @@ describe("something everyone should hear", () => {
 
 describe("the updates address", () => {
   it("answers with a stream that stays open", async () => {
-    const { app } = makeTestApp();
+    const { app, db } = makeTestApp();
+    seedBar(db);
     const server = createServer(app).listen(0);
     const { port } = server.address() as AddressInfo;
 

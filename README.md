@@ -101,11 +101,10 @@ make sense as a pair.
 
 ### Running as an ordinary user
 
-By default the container runs as root, which is the simplest thing and matches
-how most setups already have their `data/` and `uploads/` folders. If you would
-rather it ran as an ordinary user, set `PUID` and `PGID` to the user you want.
-The two folders' ownership is put right on start, so an existing setup keeps
-working after the switch.
+The container runs as an ordinary user, `1000:1000`, rather than root. To use a
+different one, set `PUID` and `PGID`. The two folders' ownership is put right on
+start, so a setup whose files were made by an older version, as root, keeps
+working after the upgrade.
 
 ```yaml
 services:
@@ -116,7 +115,7 @@ services:
 ```
 
 `1000:1000` is the first ordinary user on most machines; `id -u` and `id -g`
-tell you yours. This is optional — leave both unset and nothing changes.
+tell you yours.
 
 ### Setting up your bar
 
@@ -184,7 +183,7 @@ machine.
 | `DB_PATH`     | `/app/data/bar.db`                 | Where the database file lives.                                                                                      |
 | `UPLOADS_DIR` | `/app/uploads`                     | Where drink photos live.                                                                                            |
 | `PUBLIC_URL`  | taken from the request             | The address to put in QR codes. Needed only if guests reach Barkeep on a different address than the one it sees.     |
-| `PUID`/`PGID` | unset, runs as root                | Run as an ordinary user instead. Ownership of the two folders is fixed on start.                                    |
+| `PUID`/`PGID` | `1000`/`1000`                      | Which user to run as. Ownership of the two folders is fixed on start.                                               |
 | `TRUST_PROXY` | this machine and the local network | Which proxies may say what address a guest used. Widening this would let an outsider point your QR codes elsewhere. |
 | `TZ`          | `UTC`                              | Which clock "today" is measured against, which decides what counts as today's orders.                               |
 | `OPERATOR_PASSWORD` | unset, panel off             | The password for the operator panel, which lists every bar and can retire a dead one. Leave it unset and the panel stays switched off. |

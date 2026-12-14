@@ -175,6 +175,8 @@ export default function createAuthRoutes(db: Db): Router {
       });
 
       await changeGuestPassword(db, barId, name, currentPassword, newPassword);
+      // Signs out every other device on the old password; this one stays.
+      setSessionCookie(res, { barId, role: "guest", name, authenticated: true });
 
       res.json({ success: true });
     })

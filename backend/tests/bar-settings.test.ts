@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
 import request from "supertest";
+import bcrypt from "bcrypt";
 
 import {
   makeTestApp,
@@ -222,7 +223,7 @@ describe("what a host can set on a bar", () => {
   describe("the guest link", () => {
     const tokenOf = (url: string) => new URL(url).searchParams.get("token");
 
-    it("keeps working on a code that was printed before it could be rotated", async () => {
+    it("lets a guest in with the link on the bar's QR code", async () => {
       const qr = await request(app)
         .get(`/api/bars/${barId}/qrcode`)
         .set("Cookie", asBartender());
@@ -260,6 +261,42 @@ describe("what a host can set on a bar", () => {
       expect(withNew.status).toBe(200);
     });
 
+    // The link every bar once had, worked out from nothing but its number.
+    it("refuses the old fixed link that anyone could work out", async () => {
+      const guessed = Buffer.from(`${barId}:guest_access`).toString("base64");
+
+      const login = await request(app)
+        .post(`/api/bars/${barId}/guest-token-login`)
+        .send({ token: guessed, customerName: "Mads" });
+
+      expect(login.status).toBe(401);
+    });
+
+    it("gives a new bar its own link from the start", async () => {
+      const made = await request(app).post("/api/bars").send({
+        name: "Fresh Bar",
+        bartenderPassword: "bartender-pass",
+        guestPassword: "guest-pass",
+      });
+      expect(made.status).toBe(201);
+
+      const login = await request(app)
+        .post(`/api/bars/${made.body.id}/guest-token-login`)
+        .send({
+          token: Buffer.from(`${made.body.id}:guest_access`).toString("base64"),
+          customerName: "Mads",
+        });
+      expect(login.status).toBe(401);
+
+      const qr = await request(app)
+        .get(`/api/bars/${made.body.id}/qrcode`)
+        .set("Cookie", made.headers["set-cookie"] as unknown as string[]);
+      const withLink = await request(app)
+        .post(`/api/bars/${made.body.id}/guest-token-login`)
+        .send({ token: tokenOf(qr.body.url), customerName: "Mads" });
+      expect(withLink.status).toBe(200);
+    });
+
     // It is the one thing here that would let a stranger in.
     it("never sends the token out with a bar", async () => {
       await request(app)
@@ -273,6 +310,65 @@ describe("what a host can set on a bar", () => {
       expect(one.body).not.toHaveProperty("guest_token");
       expect(list.body[0]).not.toHaveProperty("guest_token");
       expect(saved.body).not.toHaveProperty("guest_token");
+    });
+  });
+
+  describe("protecting the bar from a tablet left signed in", () => {
+    const useCode = (code: string) =>
+      db
+        .prepare("UPDATE bars SET bartender_password_hash = ? WHERE id = ?")
+        .run(bcrypt.hashSync(code, 4), barId);
+
+    const signIn = (password: string) =>
+      request(app)
+        .post("/api/auth/bartender")
+        .send({ barId, password });
+
+    it("needs the current bartender code to set a new one", async () => {
+      useCode("shaker");
+
+      const without = await setBar({ newBartenderPassword: "stolen" });
+      expect(without.status).toBe(403);
+      expect(without.body.code).toBe("password_incorrect");
+
+      const wrong = await setBar({
+        newBartenderPassword: "stolen",
+        currentBartenderPassword: "guess",
+      });
+      expect(wrong.status).toBe(403);
+      expect((await signIn("shaker")).status).toBe(200);
+
+      const right = await setBar({
+        newBartenderPassword: "stirred",
+        currentBartenderPassword: "shaker",
+      });
+      expect(right.status).toBe(200);
+      expect((await signIn("stirred")).status).toBe(200);
+    });
+
+    it("leaves other settings free to change without it", async () => {
+      expect((await setBar({ name: "Somewhere New" })).status).toBe(200);
+    });
+
+    it("retires a deleted bar rather than wiping it, so it can come back", async () => {
+      const bar = db
+        .prepare("SELECT name FROM bars WHERE id = ?")
+        .get(barId) as { name: string };
+
+      const res = await request(app)
+        .delete(`/api/bars/${barId}`)
+        .set("Cookie", asBartender())
+        .send({ confirmationName: bar.name });
+      expect(res.status).toBe(200);
+
+      const row = db
+        .prepare("SELECT deleted_at FROM bars WHERE id = ?")
+        .get(barId) as { deleted_at: string | null } | undefined;
+      expect(row?.deleted_at).toEqual(expect.any(String));
+      const drinksLeft = db
+        .prepare("SELECT COUNT(*) AS n FROM drinks WHERE bar_id = ?")
+        .get(barId) as { n: number };
+      expect(drinksLeft.n).toBeGreaterThan(0);
     });
   });
 });
