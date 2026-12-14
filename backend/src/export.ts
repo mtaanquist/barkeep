@@ -6,6 +6,7 @@ import { finished } from "stream/promises";
 import type { Response } from "express";
 
 import { one, type Db } from "./db/queries.js";
+import { addPhotosTo, countPhotos } from "./uploads.js";
 
 export interface ExportOptions {
   db: Db;
@@ -48,17 +49,6 @@ function describe(
     photos: countPhotos(uploadsDir),
     photosIncluded: includeUploads,
   };
-}
-
-function countPhotos(uploadsDir: string): number {
-  try {
-    return fs
-      .readdirSync(uploadsDir, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && !entry.name.startsWith("."))
-      .length;
-  } catch {
-    return 0;
-  }
 }
 
 /**
@@ -113,7 +103,7 @@ export async function streamExport(
       name: "manifest.json",
     });
     archive.file(snapshot, { name: "data/bar.db" });
-    if (includeUploads) archive.directory(uploadsDir, "uploads");
+    if (includeUploads) addPhotosTo(archive, uploadsDir, "uploads");
 
     // A download cancelled part way stops the archive, and a stopped archive
     // never finishes. So also stop waiting once the browser has gone, or the

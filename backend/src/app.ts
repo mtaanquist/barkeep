@@ -24,6 +24,7 @@ import {
   operatorLoginsOverall,
 } from "./rateLimit.js";
 import { createRealtime } from "./realtime.js";
+import { servePhotos } from "./uploads.js";
 import type { Db } from "./db/queries.js";
 
 import createBarRoutes from "./routes/bars.js";
@@ -137,19 +138,8 @@ export function createApp({
     });
   }
 
-  // Drink photos, served from the same address as everything else so the
-  // stored /uploads/... paths just work.
-  fs.mkdirSync(uploadsDir, { recursive: true });
-  app.use(
-    "/uploads",
-    express.static(uploadsDir, {
-      maxAge: "7d",
-      fallthrough: false,
-      // Serve the file as exactly the type its extension says, so a browser
-      // won't sniff a stored file into something it can run.
-      setHeaders: (res) => res.setHeader("X-Content-Type-Options", "nosniff"),
-    })
-  );
+  // Drink photos, from the same address as everything else.
+  app.use("/uploads", servePhotos(uploadsDir));
 
   app.get(
     "/api/health",
