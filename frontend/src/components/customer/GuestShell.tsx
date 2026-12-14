@@ -46,7 +46,7 @@ const GuestShell: React.FC<GuestShellProps> = ({
     if (!connectionError) setNoticeDismissed(false);
   }, [connectionError]);
 
-  const currentOrder = orders.find(
+  const inProgress = orders.filter(
     (order) =>
       order.customer_name === customerName && IN_PROGRESS.includes(order.status)
   );
@@ -115,11 +115,20 @@ const GuestShell: React.FC<GuestShellProps> = ({
       </header>
 
       {/* Room at the bottom so the dock never covers the last drink. */}
-      <div className={currentOrder ? "pb-40" : "pb-8"}>{children}</div>
+      <div
+        className="pb-8"
+        style={
+          inProgress.length > 0
+            ? { paddingBottom: `${6 + 4.5 * inProgress.length}rem` }
+            : undefined
+        }
+      >
+        {children}
+      </div>
 
-      {currentOrder && (
+      {inProgress.length > 0 && (
         <GuestDock
-          order={currentOrder}
+          orders={inProgress}
           t={t}
           onCancelOrder={onCancelOrder}
           loading={loading}

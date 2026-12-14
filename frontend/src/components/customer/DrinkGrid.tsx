@@ -14,6 +14,7 @@ interface DrinkGridProps {
   onOrder: (drink: Drink) => void;
   onToggleFavourite: (drink: Drink) => void;
   disabled: boolean;
+  disabledText: string;
   loading: boolean;
   t: (key: keyof typeof translations.en) => string;
 }

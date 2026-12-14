@@ -124,6 +124,42 @@ describe("ordering a drink", () => {
     expect(api.calls.some((c) => c.method === "POST")).toBe(false);
   });
 
+  // The bartender set three at a time; the page still stopped at one.
+  it("takes another order while the guest is under the bar's limit", async () => {
+    signIn({ bar: aBar({ max_active_orders: 3 }) });
+    orders = [anOrder({ id: 5, status: "accepted" })];
+
+    await showMenu();
+    await screen.findByRole("region", { name: "Your Order" });
+
+    await orderFirstDrink();
+
+    await waitFor(() =>
+      expect(api.calls.some((c) => c.method === "POST")).toBe(true)
+    );
+  });
+
+  it("stops at the bar's limit, says what it is, and shows every order", async () => {
+    signIn({ bar: aBar({ max_active_orders: 3 }) });
+    orders = [
+      anOrder({ id: 5, status: "accepted", drink_title: "Negroni" }),
+      anOrder({ id: 6, status: "new", drink_title: "Daiquiri" }),
+      anOrder({ id: 7, status: "ready", drink_title: "Martini" }),
+    ];
+
+    await showMenu();
+
+    const docked = await screen.findAllByRole("region", { name: "Your Order" });
+    expect(docked).toHaveLength(3);
+    expect(docked[2]).toHaveTextContent("Martini");
+
+    const blocked = screen.getAllByRole("button", {
+      name: "You can have 3 orders in progress at a time",
+    });
+    for (const button of blocked) expect(button).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Order" })).toBeNull();
+  });
+
   it("shows how the order is getting on", async () => {
     orders = [anOrder({ id: 5, status: "ready", drink_title: "Negroni" })];
 

@@ -257,6 +257,11 @@ export interface TranslationMap {
 
   // Status messages
   oneOrderLimit: string;
+  /** {n} is the bar's limit, always more than one. */
+  orderLimit: string;
+  reorderWhenOneCollected: string;
+  /** On the Order button once the bar has stopped taking orders. */
+  orderingClosed: string;
   orderPlaced: string;
   loading: string;
   error: string;
@@ -660,6 +665,10 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
 
     // Status messages
     oneOrderLimit: "You can only have one active order at a time",
+    orderLimit: "You can have {n} orders in progress at a time",
+    reorderWhenOneCollected:
+      "You can order again once one of your drinks has been picked up.",
+    orderingClosed: "Closed",
     orderPlaced: "Order placed successfully!",
     loading: "Loading...",
     error: "Error",
@@ -1034,6 +1043,10 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
 
     // Status messages
     oneOrderLimit: "Du kan kun have én aktiv bestilling ad gangen",
+    orderLimit: "Du kan have {n} bestillinger i gang ad gangen",
+    reorderWhenOneCollected:
+      "Du kan bestille igen, når en af dine drinks er hentet.",
+    orderingClosed: "Lukket",
     orderPlaced: "Bestilling afgivet!",
     loading: "Indlæser...",
     error: "Fejl",
