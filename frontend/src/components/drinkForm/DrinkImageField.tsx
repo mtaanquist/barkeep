@@ -82,12 +82,12 @@ const DrinkImageField: React.FC<DrinkImageFieldProps> = ({
     if (!file) return;
 
     if (file.size > MAX_SIZE) {
-      setUploadError("File size must be less than 5MB");
+      setUploadError(t("errorImageTooBig"));
       return;
     }
 
     if (!file.type.startsWith("image/")) {
-      setUploadError("Only image files are allowed");
+      setUploadError(t("errorNotAnImage"));
       return;
     }
 
@@ -101,7 +101,7 @@ const DrinkImageField: React.FC<DrinkImageFieldProps> = ({
       // Cropping is the one decision left, so ask it straight away.
       setShowCropper(true);
     } catch {
-      setUploadError("Failed to upload image. Please try again.");
+      setUploadError(t("errorUploadFailed"));
     } finally {
       setPercent(null);
       setLoading(false);

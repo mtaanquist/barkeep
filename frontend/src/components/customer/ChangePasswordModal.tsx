@@ -4,6 +4,10 @@ import { useApp } from "../../hooks/useApp";
 import { useCloseOnEscape } from "../../hooks/useCloseOnEscape";
 import { useTranslation } from "../../utils/translations";
 import { ApiError } from "../../utils/api";
+import { saidPlainly } from "../../utils/apiErrors";
+
+// The server's rule too. Checked here so it can be said in the bar's language.
+const PASSWORD_MIN = 4;
 
 interface ChangePasswordModalProps {
   onClose: () => void;
@@ -32,6 +36,11 @@ const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   const submit = async () => {
     if (!current.trim() || !next.trim() || !again.trim()) return;
 
+    if (next.trim().length < PASSWORD_MIN) {
+      setError(t("errorPasswordTooShort"));
+      return;
+    }
+
     // Typed behind dots, so a slip would only turn up the next time they
     // tried to use the name — by which point they cannot fix it themselves.
     if (next.trim() !== again.trim()) {
@@ -57,9 +66,7 @@ const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       setError(
         err instanceof ApiError && err.code === "password_incorrect"
           ? t("wrongPassword")
-          : err instanceof Error
-            ? err.message
-            : t("wrongPassword")
+          : saidPlainly(err, t, "errorGeneric")
       );
     } finally {
       setBusy(false);

@@ -13,8 +13,12 @@ import {
 
 let api: FakeApi;
 
+/** The bar as the server has it now, which a test can change underneath. */
+let onServer = aBar();
+
 const serve = () => {
   api = fakeApi((path, options) => {
+    if (path === "/api/bars/1" && !options.method) return onServer;
     if (path.includes("/analytics"))
       return {
         totalOrders: 0,
@@ -43,6 +47,7 @@ const openSettings = () => {
 beforeEach(() => {
   FakeEventSource.reset();
   vi.stubGlobal("EventSource", FakeEventSource);
+  onServer = aBar();
   signIn({ as: "bartender" });
   serve();
 });
@@ -117,6 +122,7 @@ describe("the bar's settings", () => {
   it("leaves the codes alone unless a new one is typed", async () => {
     openSettings();
 
+    await userEvent.type(await screen.findByLabelText("Bar name"), "!");
     await userEvent.click(
       await screen.findByRole("button", { name: "Save settings" })
     );
@@ -199,5 +205,51 @@ describe("the bar's settings", () => {
     for (const button of signOut) {
       expect(button).not.toHaveTextContent(/English|Dansk/);
     }
+  });
+
+  // Two bartender screens: orders closed on one, then a new name saved on the
+  // other, which still held the bar as it was and reopened it.
+  it("fills in the bar as it is now, and sends only what was changed", async () => {
+    onServer = aBar({ orders_closed: 1 });
+    openSettings();
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("checkbox", { name: /Stop taking orders/ })
+      ).toBeChecked()
+    );
+
+    const name = screen.getByLabelText("Bar name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Hos Astrid");
+    await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
+
+    await waitFor(() =>
+      expect(api.calls.some((call) => call.method === "PUT")).toBe(true)
+    );
+    expect(api.calls.find((call) => call.method === "PUT")?.body).toEqual({
+      name: "Hos Astrid",
+    });
+  });
+
+  // Last orders at 01:00, saved at 01:15 to change the guest code: the time
+  // was sent again as the next 01:00, and the bar reopened for a day.
+  it("does not move last orders when saving something else", async () => {
+    const passed = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    onServer = aBar({ last_orders_at: passed });
+    signIn({ as: "bartender", bar: onServer });
+    openSettings();
+
+    await userEvent.type(
+      await screen.findByLabelText("Guest code"),
+      "fest2026"
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
+
+    await waitFor(() =>
+      expect(api.calls.some((call) => call.method === "PUT")).toBe(true)
+    );
+    const sent = api.calls.find((call) => call.method === "PUT")?.body;
+    expect(sent).toEqual({ newGuestPassword: "fest2026" });
   });
 });

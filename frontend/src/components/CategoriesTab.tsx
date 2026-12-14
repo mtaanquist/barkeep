@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Edit3, Trash2, Tag } from "lucide-react";
 import { useApp } from "../hooks/useApp";
 import type { Category } from "../types";
-import { useTranslation } from "../utils/translations";
+import { translations, useTranslation } from "../utils/translations";
 
 const CategoriesTab: React.FC = () => {
   const {
@@ -32,10 +32,12 @@ const CategoriesTab: React.FC = () => {
     } catch (err) {
       console.error("Could not load the categories:", err);
       setError(
-        err instanceof Error ? err.message : "Failed to fetch categories"
+        err instanceof Error
+          ? err.message
+          : translations[language].errorGeneric,
       );
     }
-  }, [barId, apiCall, setCategories, setError]);
+  }, [barId, language, apiCall, setCategories, setError]);
 
   useEffect(() => {
     fetchCategories();
@@ -60,7 +62,7 @@ const CategoriesTab: React.FC = () => {
       setNewCategoryName("");
       setShowCreateForm(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create category");
+      setError(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
       setLoading(false);
     }
@@ -84,7 +86,7 @@ const CategoriesTab: React.FC = () => {
       );
       setEditingCategory(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update category");
+      setError(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
       setLoading(false);
     }
@@ -108,7 +110,7 @@ const CategoriesTab: React.FC = () => {
 
       setCategories((prev) => prev.filter((c) => c.id !== category.id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete category");
+      setError(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
       setLoading(false);
     }

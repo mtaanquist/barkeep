@@ -9,6 +9,8 @@ interface DrinkCardProps {
   onOrder: (drink: Drink) => void;
   onToggleFavourite?: (drink: Drink) => void;
   disabled: boolean;
+  /** Why it can't be ordered, shown on the button. */
+  disabledText: string;
   loading: boolean;
   t: (key: keyof typeof translations.en) => string;
 }
@@ -19,6 +21,7 @@ const DrinkCard: React.FC<DrinkCardProps> = ({
   onOrder,
   onToggleFavourite,
   disabled,
+  disabledText,
   loading,
   t,
 }) => {
@@ -33,7 +36,7 @@ const DrinkCard: React.FC<DrinkCardProps> = ({
   const orderLabel = loading
     ? t("loading")
     : disabled
-      ? t("oneOrderLimit")
+      ? disabledText
       : t("order");
 
   return (

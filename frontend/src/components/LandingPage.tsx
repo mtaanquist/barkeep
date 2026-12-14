@@ -113,24 +113,24 @@ const LandingPage: React.FC = () => {
   const getTitle = () => {
     switch (mode) {
       case "create":
-        return "Create Your Bar";
+        return t("createYourBar");
       case "login": {
         const barToUse = selectedBar || currentBar;
-        return barToUse ? `${t("welcome")} ${barToUse.name}` : "Login";
+        return barToUse ? `${t("welcome")} ${barToUse.name}` : t("login");
       }
       default:
-        return "Get Started";
+        return t("getStarted");
     }
   };
 
   const getSubtitle = () => {
     switch (mode) {
       case "create":
-        return "Set up your bar";
+        return t("setUpYourBar");
       case "login":
-        return "Choose your login type";
+        return t("chooseLoginType");
       default:
-        return "Choose a bar or create a new one";
+        return t("chooseOrCreateBar");
     }
   };
 

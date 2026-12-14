@@ -4,7 +4,7 @@ import type { Order, OrderStatus } from "../../types";
 import { translations } from "../../utils/translations";
 
 interface GuestDockProps {
-  order: Order;
+  orders: Order[];
   t: (key: keyof typeof translations.en) => string;
   onCancelOrder?: (orderId: number) => void;
   loading?: boolean;
@@ -19,15 +19,21 @@ const STEP: Record<OrderStatus, number> = {
   rejected: 0,
 };
 
-// The order in progress, pinned to the bottom of every guest screen. It is
-// not a card in the menu that scrolls away: a guest reading a recipe or
-// looking through their history still has to be told the drink is ready.
-const GuestDock: React.FC<GuestDockProps> = ({
-  order,
-  t,
-  onCancelOrder,
-  loading = false,
-}) => {
+// The orders in progress, pinned to the bottom of every guest screen. Not
+// cards in the menu that scroll away: a guest reading a recipe or looking
+// through their history still has to be told a drink is ready.
+const GuestDock: React.FC<GuestDockProps> = ({ orders, ...rest }) => (
+  <div className="fixed inset-x-0 bottom-0 z-40 flex flex-col">
+    {orders.map((order) => (
+      <DockedOrder key={order.id} order={order} {...rest} />
+    ))}
+  </div>
+);
+
+/** One order in the dock. */
+const DockedOrder: React.FC<
+  Omit<GuestDockProps, "orders"> & { order: Order }
+> = ({ order, t, onCancelOrder, loading = false }) => {
   const [expanded, setExpanded] = useState(false);
   const ready = order.status === "ready";
   const reached = STEP[order.status];
@@ -50,7 +56,7 @@ const GuestDock: React.FC<GuestDockProps> = ({
   return (
     <section
       aria-label={t("yourOrder")}
-      className={`fixed inset-x-0 bottom-0 z-40 ${
+      className={`${
         ready
           ? "bg-accent text-accent-contrast shadow-[0_-18px_44px_rgb(0_0_0/0.55)]"
           : "bg-surface-raised text-text border-t-2 border-border-strong"

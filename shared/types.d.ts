@@ -254,7 +254,12 @@ export type LiveUpdate =
    * Carries nothing but the fact, which is what makes it safe to send to
    * everyone in the room: look again.
    */
-  | { type: "menu_changed"; timestamp: string };
+  | { type: "menu_changed"; timestamp: string }
+  /**
+   * The bar's settings were saved: orders opened or closed, last orders, the
+   * limit, the name. Carries nothing, for the same reason as above.
+   */
+  | { type: "bar_changed"; timestamp: string };
 
 export interface ApiError {
   error: string;
