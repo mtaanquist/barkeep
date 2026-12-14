@@ -19,6 +19,9 @@ export interface BarRow extends Bar {
   guest_password_hash: string;
   /** The secret in the QR link. Every bar has one; it never leaves the server. */
   guest_token: string | null;
+  /** Sign-ins made before these moments (in ms) no longer count. */
+  bartender_sessions_from: number | null;
+  guest_sessions_from: number | null;
 }
 
 /**
@@ -30,6 +33,8 @@ export interface GuestAccountRow {
   bar_id: number;
   name: string;
   password_hash: string;
+  /** Sign-ins as this regular made before this moment (in ms) no longer count. */
+  sessions_from: number | null;
   created_at: string;
 }
 
@@ -39,8 +44,12 @@ export function publicBar(bar: BarRow): Bar {
     bartender_password_hash,
     guest_password_hash,
     guest_token,
+    bartender_sessions_from,
+    guest_sessions_from,
     ...rest
   } = bar;
+  void bartender_sessions_from;
+  void guest_sessions_from;
   void bartender_password_hash;
   void guest_password_hash;
   // The token is what a QR code carries. It never goes out with a bar.

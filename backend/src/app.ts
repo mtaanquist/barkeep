@@ -136,7 +136,7 @@ export function createApp({
   app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 
   // Reads the sign-in cookie, if any, before the routes and the live feed run.
-  app.use(attachSession);
+  app.use(attachSession(db));
 
   if (requestLogging) {
     app.use((req, _res, next) => {

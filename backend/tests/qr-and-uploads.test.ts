@@ -20,6 +20,13 @@ import { prepareStoredPhotos } from "../src/uploads.js";
 /** A bartender cookie; the bar id only matters for drink routes, not uploads. */
 const asBartender = (barId = 1) => sessionCookie({ barId, role: "bartender" });
 
+/** An app with bar 1 in it, so a bartender's sign-in to it stands. */
+const appWithABar = () => {
+  const made = makeTestApp();
+  seedBar(made.db);
+  return made;
+};
+
 // Smallest valid PNG, so the type check has something real to look at.
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -106,7 +113,7 @@ describe("photo uploads", () => {
   let db: Db;
   let uploadsDir: string;
 
-  beforeAll(() => ({ app, db, uploadsDir } = makeTestApp()));
+  beforeAll(() => ({ app, db, uploadsDir } = appWithABar()));
 
   it("accepts a photo and serves it back", async () => {
     const upload = await request(app)
@@ -244,7 +251,7 @@ describe("photos too big for any screen here", () => {
   let app: Express;
   let uploadsDir: string;
 
-  beforeAll(() => ({ app, uploadsDir } = makeTestApp()));
+  beforeAll(() => ({ app, uploadsDir } = appWithABar()));
 
   /** A photograph of the given size, as a camera would hand one over. */
   const photo = (width: number, height: number, orientation?: number) => {
@@ -401,7 +408,7 @@ describe("a real picture of a type we do not keep", () => {
   let avif: Buffer;
 
   beforeAll(async () => {
-    ({ app, uploadsDir } = makeTestApp());
+    ({ app, uploadsDir } = appWithABar());
     avif = await sharp({
       create: { width: 40, height: 40, channels: 3, background: "#701e28" },
     })
@@ -435,7 +442,7 @@ describe("photos that go wrong", () => {
   let app: Express;
   let uploadsDir: string;
 
-  beforeAll(() => ({ app, uploadsDir } = makeTestApp()));
+  beforeAll(() => ({ app, uploadsDir } = appWithABar()));
 
   // A phone upload that gets cut off starts with the right few bytes and is
   // rubbish after that. It used to answer "Something went wrong" and leave the
@@ -604,7 +611,7 @@ describe("what a photo keeps and what it loses", () => {
   let app: Express;
   let uploadsDir: string;
 
-  beforeAll(() => ({ app, uploadsDir } = makeTestApp()));
+  beforeAll(() => ({ app, uploadsDir } = appWithABar()));
 
   const send = async (body: Buffer, filename: string, contentType: string) => {
     const res = await request(app)

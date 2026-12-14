@@ -17,6 +17,7 @@ import {
   operatorPasswordMatches,
   setOperatorCookie,
 } from "../auth/operator.js";
+import { signOutBartenders, signOutGuests } from "../auth/signOut.js";
 
 interface OperatorRoutesOptions {
   db: Db;
@@ -120,6 +121,9 @@ export default function createOperatorRoutes({
         "UPDATE bars SET deleted_at = datetime('now') WHERE id = ? AND deleted_at IS NULL",
         barId
       );
+      // So bringing it back later doesn't bring back everyone's sign-in too.
+      signOutBartenders(db, barId);
+      signOutGuests(db, barId);
 
       res.json({ success: true });
     })

@@ -25,6 +25,7 @@ import {
 } from "../http.js";
 import { HASH_ROUNDS } from "../config.js";
 import { setSessionCookie } from "../auth/session.js";
+import { signOutBartenders, signOutGuests } from "../auth/signOut.js";
 import {
   listRegulars,
   PASSWORD_INCORRECT,
@@ -283,6 +284,14 @@ export default function createBarRoutes({
 
       run(db, `UPDATE bars SET ${clause} WHERE id = ?`, ...values, barId);
 
+      // A new code is a new lock: anyone in on the old one is signed out.
+      // Whoever changed the bartender code stays signed in on a fresh cookie.
+      if (wasSent(body, "newGuestPassword")) signOutGuests(db, barId);
+      if (wasSent(body, "newBartenderPassword")) {
+        signOutBartenders(db, barId);
+        setSessionCookie(res, { barId, role: "bartender" });
+      }
+
       res.json(
         one<Bar>(
           db,
@@ -366,6 +375,9 @@ export default function createBarRoutes({
         "UPDATE bars SET deleted_at = datetime('now') WHERE id = ? AND deleted_at IS NULL",
         barId
       );
+      // So bringing it back later doesn't bring back everyone's sign-in too.
+      signOutBartenders(db, barId);
+      signOutGuests(db, barId);
 
       res.json({ success: true });
     })
@@ -386,6 +398,7 @@ export default function createBarRoutes({
         newGuestToken(),
         barId
       );
+      signOutGuests(db, barId);
 
       res.json({ success: true });
     })
