@@ -26,7 +26,7 @@ describe("locking down what can be read", () => {
     ({ app, db } = makeTestApp());
     ({ barId, drinkId } = seedBar(db));
     // The order queue reads this, and it's fine to have no one listening.
-    app.locals.realtime = { broadcast: () => {} };
+    app.locals.realtime = { broadcast: () => {}, announce: () => {} };
   });
 
   const asBartender = (id = barId) =>

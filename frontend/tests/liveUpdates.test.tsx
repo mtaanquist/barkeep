@@ -7,6 +7,7 @@ import { useApp } from "../src/hooks/useApp";
 import { useLiveUpdates } from "../src/hooks/useLiveUpdates";
 import { AppProvider } from "../src/context/AppContext";
 import {
+  aBar,
   aDrink,
   anOrder,
   fakeApi,
@@ -17,15 +18,17 @@ import {
 
 let api: FakeApi;
 let served: ReturnType<typeof anOrder>[];
+let barOnServer: ReturnType<typeof aBar>;
 
 /** Shows just enough to see what the live connection did. */
 const Probe: React.FC = () => {
-  const { orders } = useApp();
+  const { orders, currentBar } = useApp();
   const { isConnected, connectionError, reconnect } = useLiveUpdates();
 
   return (
     <div>
       <span data-testid="orders">{orders.map((o) => o.id).join(",")}</span>
+      <span data-testid="closed">{String(currentBar?.orders_closed)}</span>
       <span data-testid="connected">{String(isConnected)}</span>
       {connectionError && <span data-testid="notice">lost</span>}
       <button onClick={reconnect}>try again</button>
@@ -47,7 +50,9 @@ beforeEach(() => {
   vi.stubGlobal("EventSource", FakeEventSource);
   signIn();
   served = [anOrder({ id: 7 }), anOrder({ id: 8 })];
+  barOnServer = aBar();
   api = fakeApi((path) => {
+    if (path === "/api/bars/1") return barOnServer;
     if (path.includes("/orders/bar/")) return served;
     if (path.includes("/drinks/bar/")) return [aDrink()];
     return undefined;
@@ -122,6 +127,34 @@ describe("live updates", () => {
 
   // The connection used to be torn down and reopened every time an order came
   // in, because apiCall was rebuilt on every render.
+  // A guest who opened the menu while orders were closed kept seeing it
+  // closed after the bartender reopened, until they reloaded.
+  it("reads the bar again when its settings change", async () => {
+    signIn({ bar: aBar({ orders_closed: 1 }) });
+    show();
+    await waitFor(() => expect(FakeEventSource.live).toHaveLength(1));
+    expect(screen.getByTestId("closed")).toHaveTextContent("1");
+
+    act(() => FakeEventSource.live[0].send({ type: "bar_changed" }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("closed")).toHaveTextContent("0")
+    );
+  });
+
+  // Whatever was said while the connection was down never arrives.
+  it("reads the bar again when the connection comes back", async () => {
+    show();
+    await waitFor(() => expect(FakeEventSource.live).toHaveLength(1));
+
+    barOnServer = aBar({ orders_closed: 1 });
+    act(() => FakeEventSource.live[0].connect());
+
+    await waitFor(() =>
+      expect(screen.getByTestId("closed")).toHaveTextContent("1")
+    );
+  });
+
   it("keeps the same connection while orders come and go", async () => {
     show();
     await waitFor(() => expect(FakeEventSource.live).toHaveLength(1));

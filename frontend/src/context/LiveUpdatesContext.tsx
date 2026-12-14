@@ -7,7 +7,7 @@ import React, {
 } from "react";
 import { useApp } from "../hooks/useApp";
 import { LiveUpdatesContext } from "../hooks/useLiveUpdates";
-import type { LiveUpdate } from "../types";
+import type { Bar, LiveUpdate } from "../types";
 
 
 
@@ -22,8 +22,15 @@ export const LiveUpdatesProvider: React.FC<{ children: ReactNode }> = ({
   const [connectionError, setConnectionError] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  const { currentBar, userType, customerName, setDrinks, setOrders, apiCall } =
-    useApp();
+  const {
+    currentBar,
+    userType,
+    customerName,
+    setCurrentBar,
+    setDrinks,
+    setOrders,
+    apiCall,
+  } = useApp();
 
   const complainTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -40,6 +47,17 @@ export const LiveUpdatesProvider: React.FC<{ children: ReactNode }> = ({
       console.error("Could not refresh orders:", err);
     }
   }, [barId, apiCall, setOrders]);
+
+  // The bar is read once at sign-in, so whether it is taking orders goes stale
+  // unless it is asked for again when the settings change.
+  const refreshBar = useCallback(async () => {
+    if (!barId) return;
+    try {
+      setCurrentBar(await apiCall<Bar>(`/bars/${barId}`));
+    } catch (err) {
+      console.error("Could not refresh the bar:", err);
+    }
+  }, [barId, apiCall, setCurrentBar]);
 
   /**
    * The menu, from whichever end the person watching is at. A bartender sees
@@ -100,6 +118,8 @@ export const LiveUpdatesProvider: React.FC<{ children: ReactNode }> = ({
       setIsConnected(true);
       setConnectionError(false);
       stopComplaining();
+      // Anything said while the connection was down was missed.
+      refreshBar();
     };
 
     source.onmessage = (event) => {
@@ -120,6 +140,9 @@ export const LiveUpdatesProvider: React.FC<{ children: ReactNode }> = ({
           case "menu_changed":
             refreshDrinks();
             break;
+          case "bar_changed":
+            refreshBar();
+            break;
         }
       } catch (err) {
         console.error("Could not read update:", event.data, err);
@@ -137,7 +160,15 @@ export const LiveUpdatesProvider: React.FC<{ children: ReactNode }> = ({
       source.close();
       setIsConnected(false);
     };
-  }, [signedIn, barId, attempt, refreshDrinks, refreshOrders, setOrders]);
+  }, [
+    signedIn,
+    barId,
+    attempt,
+    refreshBar,
+    refreshDrinks,
+    refreshOrders,
+    setOrders,
+  ]);
 
   return (
     <LiveUpdatesContext.Provider
