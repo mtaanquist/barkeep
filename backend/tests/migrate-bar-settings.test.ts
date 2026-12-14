@@ -106,8 +106,8 @@ describe("the bar settings migration, on a database with a party in it", () => {
 
     expect(bar.orders_closed).toBe(0);
     expect(bar.max_active_orders).toBe(1);
-    // Empty means the original QR link, so codes already printed still work.
-    expect(bar.guest_token).toBeNull();
+    // Left empty by this migration; a later one gives every bar its own.
+    expect(bar.guest_token).toEqual(expect.any(String));
   });
 
   it("is safe to start twice", () => {

@@ -68,10 +68,8 @@ describe("qr code addresses", () => {
       .set("X-Forwarded-For", "10.0.0.5")
       .set("Host", "bar.example.com");
 
-    expect(res.body.url).toBe(
-      `https://bar.example.com/bar/${barId}?token=${Buffer.from(
-        `${barId}:guest_access`
-      ).toString("base64")}`
+    expect(res.body.url).toMatch(
+      new RegExp(`^https://bar\\.example\\.com/bar/${barId}\\?token=[\\w-]{20,}$`)
     );
   });
 

@@ -5,7 +5,7 @@ import express, {
 } from "express";
 import bcrypt from "bcrypt";
 import QRCode from "qrcode";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 import type {
   Bar,
@@ -88,17 +88,30 @@ function requireLanguage(value: unknown): Language {
   return value as Language;
 }
 
-/**
- * The link every bar started with. Kept so codes printed before the token
- * could be rotated still work, right up until someone rotates it.
- */
-function originalToken(barId: number): string {
-  return Buffer.from(`${barId}:guest_access`).toString("base64");
+/** A fresh secret for a bar's QR link. Long and random, so it can't be guessed. */
+function newGuestToken(): string {
+  return randomBytes(24).toString("base64url");
 }
 
-/** What this bar's QR code carries today. */
-function guestToken(bar: BarRow): string {
-  return bar.guest_token || originalToken(bar.id);
+/**
+ * What this bar's QR code carries. A bar should always have one; if it somehow
+ * doesn't, it gets one now rather than going without.
+ */
+function guestToken(db: Db, bar: BarRow): string {
+  if (bar.guest_token) return bar.guest_token;
+  const token = newGuestToken();
+  run(db, "UPDATE bars SET guest_token = ? WHERE id = ?", token, bar.id);
+  return token;
+}
+
+/** True when the link a guest arrived with is this bar's current one. */
+function isGuestToken(bar: BarRow, sent: string): boolean {
+  if (!bar.guest_token) return false;
+  // Compared as fingerprints of equal length, so the time taken gives
+  // nothing away about how close a guess was.
+  const digest = (value: string): Buffer =>
+    createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(sent), digest(bar.guest_token));
 }
 
 /**
@@ -160,12 +173,13 @@ export default function createBarRoutes({
 
       const { lastInsertRowid } = run(
         db,
-        `INSERT INTO bars (name, bartender_password_hash, guest_password_hash, language, created_at)
-         VALUES (?, ?, ?, ?, datetime('now'))`,
+        `INSERT INTO bars (name, bartender_password_hash, guest_password_hash, language, guest_token, created_at)
+         VALUES (?, ?, ?, ?, ?, datetime('now'))`,
         name,
         bartenderHash,
         guestHash,
-        language
+        language,
+        newGuestToken()
       );
 
       const bar = findBar(db, Number(lastInsertRowid));
@@ -349,7 +363,7 @@ export default function createBarRoutes({
       run(
         db,
         "UPDATE bars SET guest_token = ? WHERE id = ?",
-        randomBytes(24).toString("base64url"),
+        newGuestToken(),
         barId
       );
 
@@ -367,7 +381,7 @@ export default function createBarRoutes({
       // Prefer a configured address, otherwise the one the request arrived on
       // so the code points back at this same server.
       const baseUrl = publicUrl || `${req.protocol}://${req.get("host")}`;
-      const url = `${baseUrl}/bar/${barId}?token=${guestToken(bar)}`;
+      const url = `${baseUrl}/bar/${barId}?token=${guestToken(db, bar)}`;
 
       const code = {
         barId: bar.id,
@@ -436,7 +450,7 @@ export default function createBarRoutes({
 
       const bar = findBar(db, barId);
 
-      if (token !== guestToken(bar)) {
+      if (!isGuestToken(bar, token)) {
         throw new HttpError(401, "Invalid or expired token");
       }
 
