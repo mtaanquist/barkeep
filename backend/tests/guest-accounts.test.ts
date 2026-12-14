@@ -514,3 +514,44 @@ describe("changing a regular's password", () => {
     expect(res.body.code).toBe("password_incorrect");
   });
 });
+
+// Their open page knows them by the old name, so a drink in the queue would
+// never reach them.
+describe("renaming a regular with a drink on the way", () => {
+  it("is refused until the drink has been served", async () => {
+    const { app, db } = makeTestApp();
+    const { barId, drinkId } = seedBarWithToken(db);
+    const accountId = Number(
+      db
+        .prepare("INSERT INTO guest_accounts (bar_id, name, password_hash) VALUES (?, 'Ada', 'x')")
+        .run(barId).lastInsertRowid
+    );
+    const order = db
+      .prepare(
+        "INSERT INTO orders (bar_id, customer_name, drink_id, drink_title, status) VALUES (?, 'ada', ?, 'Negroni', 'ready')"
+      )
+      .run(barId, drinkId);
+
+    const refused = await request(app)
+      .put(`/api/bars/${barId}/regulars/${accountId}`)
+      .set("Cookie", sessionCookie({ barId, role: "bartender" }))
+      .send({ name: "Ada Lovelace" });
+
+    expect(refused.status).toBe(409);
+    expect(refused.body.code).toBe("has_open_orders");
+    expect(
+      db.prepare("SELECT name FROM guest_accounts WHERE id = ?").get(accountId)
+    ).toEqual({ name: "Ada" });
+
+    db.prepare("UPDATE orders SET status = 'processed' WHERE id = ?").run(
+      order.lastInsertRowid
+    );
+
+    const allowed = await request(app)
+      .put(`/api/bars/${barId}/regulars/${accountId}`)
+      .set("Cookie", sessionCookie({ barId, role: "bartender" }))
+      .send({ name: "Ada Lovelace" });
+
+    expect(allowed.status).toBe(200);
+  });
+});

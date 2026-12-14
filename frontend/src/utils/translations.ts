@@ -141,6 +141,7 @@ export interface TranslationMap {
   regularSince: string;
   rename: string;
   nameTaken: string;
+  renameWaitForDrink: string;
   guestRenamed: string;
   setGuestPassword: string;
   setGuestPasswordHelp: string;
@@ -507,6 +508,8 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     regularSince: "Regular since",
     rename: "Rename",
     nameTaken: "That name is already taken.",
+    renameWaitForDrink:
+      "They have a drink on the way. Rename them once it has been served.",
     guestRenamed: "Renamed.",
     setGuestPassword: "Set password",
     setGuestPasswordHelp:
@@ -881,6 +884,8 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     regularSince: "Fast gæst siden",
     rename: "Omdøb",
     nameTaken: "Det navn er allerede taget.",
+    renameWaitForDrink:
+      "De har en drink på vej. Omdøb dem, når den er serveret.",
     guestRenamed: "Omdøbt.",
     setGuestPassword: "Vælg adgangskode",
     setGuestPasswordHelp:
