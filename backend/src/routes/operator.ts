@@ -8,7 +8,13 @@ import {
   requireText,
   route,
 } from "../http.js";
-import { all, one, run, type Db } from "../db/queries.js";
+import {
+  all,
+  one,
+  run,
+  withUniqueBarName,
+  type Db,
+} from "../db/queries.js";
 import { streamExport } from "../export.js";
 import { requireOperator } from "../auth/middleware.js";
 import {
@@ -143,7 +149,11 @@ export default function createOperatorRoutes({
       );
       if (!bar) throw HttpError.notFound("Bar not found");
 
-      run(db, "UPDATE bars SET deleted_at = NULL WHERE id = ?", barId);
+      // Its name may have gone to another bar while it was retired.
+      withUniqueBarName(
+        () => run(db, "UPDATE bars SET deleted_at = NULL WHERE id = ?", barId),
+        "Another bar has this name now. Rename that one before restoring this one."
+      );
 
       res.json({ success: true });
     })
