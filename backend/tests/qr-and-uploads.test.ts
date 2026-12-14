@@ -115,7 +115,10 @@ describe("photo uploads", () => {
       .attach("image", PNG, { filename: "negroni.png", contentType: "image/png" });
 
     expect(upload.status).toBe(200);
-    expect(upload.body.imageUrl).toMatch(/^\/uploads\/drink-/);
+    // Random, so an unpublished photo cannot be found by guessing its name.
+    expect(upload.body.imageUrl).toMatch(
+      /^\/uploads\/drink-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.\w+$/
+    );
     expect(fs.existsSync(path.join(uploadsDir, upload.body.filename))).toBe(true);
 
     const fetched = await request(app).get(upload.body.imageUrl);

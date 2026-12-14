@@ -6,6 +6,7 @@ import express, {
 import multer from "multer";
 import fs from "fs";
 import path from "path";
+import { randomUUID } from "node:crypto";
 
 import type {
   Drink,
@@ -117,9 +118,9 @@ export default function createDrinkRoutes({
       filename(_req, file, cb) {
         // The extension comes from the type we accepted, not the name the
         // browser sent, so a "photo.svg" can't be served back as an SVG.
-        const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+        // Random, so a photo not yet on any menu can't be found by guessing.
         const ext = extensionFor(file.mimetype as AllowedImageType);
-        cb(null, `drink-${unique}${ext}`);
+        cb(null, `drink-${randomUUID()}${ext}`);
       },
     }),
     limits: { fileSize: MAX_PHOTO_BYTES },
