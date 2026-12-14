@@ -2,13 +2,17 @@ import { describe, it, expect, afterAll } from "vitest";
 import request from "supertest";
 
 import { createApp } from "../src/app.js";
+import bcrypt from "bcrypt";
+
 import {
   makeTestDatabase,
   makeTempDir,
   cleanUpTempDirs,
+  seedBar,
 } from "./helpers.js";
 import {
   ADMIN_ATTEMPT_LIMIT,
+  ADMIN_ATTEMPTS_PER_BAR,
   BAR_CREATION_LIMIT,
 } from "../src/rateLimit.js";
 
@@ -17,9 +21,9 @@ afterAll(cleanUpTempDirs);
 const OPERATOR_PASSWORD = "operator-secret";
 
 /** An app with throttling switched on (it is off by default under test). */
-function makeApp() {
+function makeApp(db = makeTestDatabase()) {
   return createApp({
-    db: makeTestDatabase(),
+    db,
     uploadsDir: makeTempDir(),
     frontendDir: makeTempDir(),
     rateLimit: true,
@@ -85,4 +89,51 @@ describe("throttling new bars", () => {
       expect((await request(app).get("/api/bars")).status).toBe(200);
     }
   });
+});
+
+describe("throttling guesses that fake where they come from", () => {
+  // Behind some proxies the forwarded address can be made up, so each try
+  // looks like a new visitor. The count per bar still catches it.
+  it("stops guessing one bar's bartender code from many made-up addresses", async () => {
+    const db = makeTestDatabase();
+    const { barId } = seedBar(db);
+    db.prepare("UPDATE bars SET bartender_password_hash = ? WHERE id = ?").run(
+      bcrypt.hashSync("shaker", 4),
+      barId
+    );
+    const app = makeApp(db);
+
+    const guess = (n: number) =>
+      request(app)
+        .post("/api/auth/bartender")
+        .set("X-Forwarded-For", `10.1.${Math.floor(n / 250)}.${n % 250}`)
+        .send({ barId, password: `guess-${n}` });
+
+    for (let i = 0; i < ADMIN_ATTEMPTS_PER_BAR; i++) {
+      expect((await guess(i)).status).toBe(401);
+    }
+    expect((await guess(ADMIN_ATTEMPTS_PER_BAR)).status).toBe(429);
+  }, 30_000);
+
+  it("counts each bar on its own", async () => {
+    const db = makeTestDatabase();
+    const first = seedBar(db, { name: "First" });
+    const second = seedBar(db, { name: "Second" });
+    const hash = bcrypt.hashSync("shaker", 4);
+    db.prepare("UPDATE bars SET bartender_password_hash = ?").run(hash);
+    const app = makeApp(db);
+
+    for (let i = 0; i <= ADMIN_ATTEMPTS_PER_BAR; i++) {
+      await request(app)
+        .post("/api/auth/bartender")
+        .set("X-Forwarded-For", `10.2.0.${i}`)
+        .send({ barId: first.barId, password: "wrong" });
+    }
+
+    const elsewhere = await request(app)
+      .post("/api/auth/bartender")
+      .set("X-Forwarded-For", "10.3.0.1")
+      .send({ barId: second.barId, password: "shaker" });
+    expect(elsewhere.status).toBe(200);
+  }, 30_000);
 });
