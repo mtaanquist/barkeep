@@ -14,7 +14,8 @@ services:
       - ./uploads:/app/uploads
     environment:
       TZ: Europe/Copenhagen
-      # Run as a normal user instead of root. File ownership is fixed on start.
+      # Which user to run as. Defaults to 1000:1000, never root. File ownership
+      # is fixed on start.
       # PUID: 1000
       # PGID: 1000
       # Set this if the web address guests use differs from the one the bar
