@@ -23,7 +23,7 @@ const MIGRATIONS_DIR = path.join(
   "../src/db/migrations"
 );
 
-const THIS_ONE = "2026-12-14-keep-orders-when-a-drink-goes.sql";
+const THIS_ONE = "2026-12-15-keep-orders-when-a-drink-goes.sql";
 
 describe("deleting a drink", () => {
   let app: Express;

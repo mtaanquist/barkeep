@@ -23,7 +23,7 @@ const MIGRATIONS_DIR = path.join(
   "../src/db/migrations"
 );
 
-const THIS_ONE = "2026-12-14-one-live-bar-per-name.sql";
+const THIS_ONE = "2026-12-15-one-live-bar-per-name.sql";
 
 const PASSWORD = "back-of-house";
 
