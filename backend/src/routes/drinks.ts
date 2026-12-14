@@ -3,10 +3,6 @@ import express, {
   type Response,
   type Router,
 } from "express";
-import multer from "multer";
-import fs from "fs";
-import path from "path";
-import { randomUUID } from "node:crypto";
 
 import type {
   Drink,
@@ -48,16 +44,13 @@ import {
   requireBartenderForBar,
   requireGuest,
 } from "../auth/middleware.js";
-import { deletePhotoIfUnused, isStoredPhoto } from "../uploads.js";
 import {
-  extensionFor,
-  isAllowedImageType,
-  preparePhoto,
-  sniffImageFile,
-  type AllowedImageType,
-} from "../images.js";
-
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+  deletePhotoIfUnused,
+  isStoredPhoto,
+  keepUploadedPhoto,
+  photoExists,
+  receivePhoto,
+} from "../uploads.js";
 
 const WITH_CATEGORY = `
   SELECT d.*, c.name AS category_name, ${AVAILABLE}
@@ -109,32 +102,6 @@ export default function createDrinkRoutes({
     }
   };
 
-  const upload = multer({
-    storage: multer.diskStorage({
-      destination(_req, _file, cb) {
-        fs.mkdirSync(uploadsDir, { recursive: true });
-        cb(null, uploadsDir);
-      },
-      filename(_req, file, cb) {
-        // The extension comes from the type we accepted, not the name the
-        // browser sent, so a "photo.svg" can't be served back as an SVG.
-        // Random, so a photo not yet on any menu can't be found by guessing.
-        const ext = extensionFor(file.mimetype as AllowedImageType);
-        cb(null, `drink-${randomUUID()}${ext}`);
-      },
-    }),
-    limits: { fileSize: MAX_PHOTO_BYTES },
-    fileFilter(_req, file, cb) {
-      // Raster pictures only. SVG and everything else is turned away, because
-      // an SVG served from our own address could run script in a guest's page.
-      if (isAllowedImageType(file.mimetype)) {
-        cb(null, true);
-      } else {
-        cb(new Error("Only image files are allowed!"));
-      }
-    },
-  });
-
   /**
    * A photo we still have, or nothing. A page open while the bar was upgraded
    * knows photos by the names they had before it renamed them.
@@ -142,9 +109,7 @@ export default function createDrinkRoutes({
   function onFileOrNothing(sent: unknown): string | null {
     if (!sent) return null;
     if (!isStoredPhoto(sent)) return String(sent);
-    return fs.existsSync(path.join(uploadsDir, path.basename(sent)))
-      ? sent
-      : null;
+    return photoExists(uploadsDir, sent) ? sent : null;
   }
 
   /**
@@ -252,54 +217,16 @@ export default function createDrinkRoutes({
   router.post(
     "/upload-image",
     bartenderOnly,
-    upload.single("image"),
+    receivePhoto(uploadsDir),
     route(async (req, res) => {
       if (!req.file) throw HttpError.badRequest("No image file provided");
 
-      // The filter trusted the browser's label; this checks the bytes really
-      // are one of the pictures we accept. A file that isn't is dropped, not
-      // left on disk for the sweep to find a day later.
-      if (!sniffImageFile(req.file.path)) {
-        fs.unlinkSync(req.file.path);
-        throw HttpError.badRequest("Only image files are allowed.");
-      }
-
-      // A photo off a phone is far bigger than anything here shows it at, and
-      // a menu of them is what made the bar slow to open. This also settles it
-      // into the one format we keep, which may change the name.
-      let settled: string | null;
-      try {
-        settled = await preparePhoto(req.file.path);
-      } catch (error) {
-        fs.unlinkSync(req.file.path);
-
-        // Worth saying which, because "not a picture" and "too big to open"
-        // send whoever is fixing it looking in different places — and anything
-        // else here is the server's fault, not the photo's.
-        const why = error instanceof Error ? error.message : String(error);
-
-        if (/pixel limit/i.test(why)) {
-          throw HttpError.badRequest(
-            "That picture is too large to open. Please use a smaller one."
-          );
-        }
-
-        if (/unsupported|corrupt|bad|header|magic/i.test(why)) {
-          throw HttpError.badRequest("Only image files are allowed.");
-        }
-
-        console.error("Could not prepare an uploaded photo:", error);
-        throw error;
-      }
-
-      if (settled && settled !== req.file.path) fs.unlinkSync(req.file.path);
-
-      const filename = path.basename(settled ?? req.file.path);
+      const imageUrl = await keepUploadedPhoto(req.file.path);
 
       res.json({
         success: true,
-        imageUrl: `/uploads/${filename}`,
-        filename,
+        imageUrl,
+        filename: imageUrl.slice("/uploads/".length),
       });
     })
   );
@@ -371,10 +298,7 @@ export default function createDrinkRoutes({
       // page would hand back a name that has gone, and the real photo would be
       // thrown away as the one being replaced. Keep what is on file instead.
       const sent = changes["image_url"];
-      if (
-        isStoredPhoto(sent) &&
-        !fs.existsSync(path.join(uploadsDir, path.basename(sent)))
-      ) {
+      if (isStoredPhoto(sent) && !photoExists(uploadsDir, sent)) {
         changes["image_url"] = existing.image_url;
       }
 

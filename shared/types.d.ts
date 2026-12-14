@@ -146,7 +146,8 @@ export interface Order {
   id: number;
   bar_id: number;
   customer_name: string;
-  drink_id: number;
+  /** Empty once the drink has been deleted; the order keeps its title. */
+  drink_id: number | null;
   drink_title: string;
   status: OrderStatus;
   created_at: string;
@@ -278,4 +279,5 @@ export type ApiErrorCode =
   | "name_too_short"
   | "no_account_for_name"
   | "password_incorrect"
-  | "name_claimed";
+  | "name_claimed"
+  | "bar_name_taken";
