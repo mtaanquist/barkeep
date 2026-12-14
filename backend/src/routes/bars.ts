@@ -338,7 +338,7 @@ export default function createBarRoutes({
           todayOrders: count(
             db,
             `SELECT COUNT(*) AS n FROM orders
-             WHERE bar_id = ? AND date(created_at) = date('now')`,
+             WHERE bar_id = ? AND date(created_at, 'localtime') = date('now', 'localtime')`,
             barId
           ),
         },
