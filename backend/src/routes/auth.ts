@@ -136,7 +136,7 @@ export default function createAuthRoutes(db: Db): Router {
     "/me",
     route((_req, res) => {
       const session = currentSession(res);
-      if (!session) throw HttpError.unauthorized("Not signed in");
+      if (!session) throw HttpError.unauthorized("Not signed in", "not_signed_in");
 
       const bar = findBar(db, session.barId);
       const reply = signedInAs(bar, session.role, session.authenticated === true);

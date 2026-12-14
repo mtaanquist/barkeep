@@ -315,6 +315,7 @@ export interface TranslationMap {
   errorEnterName: string;
   errorBadQrCode: string;
   errorPasswordRequired: string;
+  signedOutNotice: string;
   errorNameRequired: string;
   errorOrderFailed: string;
   errorFavouriteFailed: string;
@@ -722,6 +723,7 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     errorEnterName: "Please enter your name (at least 2 characters)",
     errorBadQrCode: "That QR code is not valid",
     errorPasswordRequired: "A password is needed",
+    signedOutNotice: "You have been signed out. Please sign in again.",
     errorNameRequired: "A name is needed to order",
     errorOrderFailed:
       "Something went wrong. Your order was not placed",
@@ -1098,6 +1100,7 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     errorEnterName: "Indtast venligst dit navn (mindst 2 tegn)",
     errorBadQrCode: "Ugyldig QR-kode",
     errorPasswordRequired: "Adgangskode er påkrævet",
+    signedOutNotice: "Du er blevet logget ud. Log ind igen.",
     errorNameRequired: "Navn er påkrævet for gæster",
     errorOrderFailed: "Noget gik galt. Din bestilling blev ikke lagt",
     errorFavouriteFailed:
