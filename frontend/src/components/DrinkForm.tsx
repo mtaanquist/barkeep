@@ -147,8 +147,8 @@ export const DrinkForm: React.FC<DrinkFormProps> = ({ drink, onDone }) => {
     e.preventDefault();
 
     const missing =
-      (!form.title.trim() && "Drink title is required") ||
-      (!form.recipe.trim() && "Recipe is required");
+      (!form.title.trim() && t("errorTitleRequired")) ||
+      (!form.recipe.trim() && t("errorRecipeRequired"));
 
     if (missing) {
       // Whichever part holds the missing field has to be on screen.
@@ -191,7 +191,7 @@ export const DrinkForm: React.FC<DrinkFormProps> = ({ drink, onDone }) => {
 
       onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save drink");
+      setError(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
       setLoading(false);
     }
@@ -210,7 +210,7 @@ export const DrinkForm: React.FC<DrinkFormProps> = ({ drink, onDone }) => {
       setDrinks((prev) => prev.filter((d) => d.id !== drink.id));
       onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete drink");
+      setError(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
       setLoading(false);
     }

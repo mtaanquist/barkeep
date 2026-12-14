@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { useApp } from "../../hooks/useApp";
 import { useCloseOnEscape } from "../../hooks/useCloseOnEscape";
 import { useTranslation } from "../../utils/translations";
+import { saidPlainly } from "../../utils/apiErrors";
 
 const PASSWORD_MIN = 4;
 
@@ -47,7 +48,7 @@ const ClaimNameModal: React.FC<ClaimNameModalProps> = ({ onClose }) => {
       setAuthenticated(true);
       setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("setPasswordHelp"));
+      setError(saidPlainly(err, t, "errorGeneric"));
     } finally {
       setBusy(false);
     }

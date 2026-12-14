@@ -58,6 +58,8 @@ const ImageCropper: React.FC<ImageCropperProps> = ({
           <h2 className="text-xl font-bold text-text">{t("cropImage")}</h2>
           <button
             onClick={onCancel}
+            aria-label={t("close")}
+            title={t("close")}
             className="p-2 hover:bg-surface-sunken rounded-md transition-colors"
           >
             <X className="w-5 h-5" />

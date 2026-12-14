@@ -63,7 +63,7 @@ describe("a signed-in guest back at the front door", () => {
     await userEvent.click(otherBar);
 
     // Swapping bars goes through the login, as before.
-    await screen.findByText("Login to The Anchor");
+    await screen.findByText("Log in to The Anchor");
     expect(window.location.pathname).toBe("/");
   });
 });

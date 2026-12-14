@@ -70,6 +70,20 @@ describe("claiming a name", () => {
     expect(account?.name).toBe("Ada");
   });
 
+  // Tagged so a Danish bar can say it in Danish rather than show our English.
+  it("refuses a password that is too short, with a tag the page can read", async () => {
+    const { app, db } = makeTestApp();
+    const { barId, token } = seedBarWithToken(db);
+
+    const res = await tokenLogin(app, barId, token, {
+      customerName: "Bea",
+      accountPassword: "abc",
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("password_too_short");
+  });
+
   it("refuses a claimed name with no password, and says so distinctly", async () => {
     const { app, db } = makeTestApp();
     const { barId, token } = seedBarWithToken(db);

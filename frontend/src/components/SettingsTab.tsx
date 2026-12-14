@@ -120,7 +120,7 @@ const SettingsTab: React.FC = () => {
       });
       setLinkRotated(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to make a link");
+      setError(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
       setSaving(false);
     }
@@ -158,7 +158,7 @@ const SettingsTab: React.FC = () => {
           ? t("errorWrongPassword")
           : err instanceof Error
             ? err.message
-            : "Failed to save settings"
+            : t("errorGeneric")
       );
     } finally {
       setSaving(false);
