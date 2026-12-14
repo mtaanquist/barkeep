@@ -149,6 +149,34 @@ describe("the bar's settings", () => {
     });
   });
 
+  // A tablet left signed in on the counter must not be enough to lock the
+  // host out, so a new bartender code takes the current one too.
+  it("asks for the current bartender code when setting a new one", async () => {
+    openSettings();
+
+    expect(
+      screen.queryByLabelText("Current bartender code")
+    ).not.toBeInTheDocument();
+
+    await userEvent.type(
+      await screen.findByLabelText("Bartender code"),
+      "stirred"
+    );
+    await userEvent.type(
+      screen.getByLabelText("Current bartender code"),
+      "shaker"
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
+
+    await waitFor(() =>
+      expect(api.calls.some((call) => call.method === "PUT")).toBe(true)
+    );
+    expect(api.calls.find((call) => call.method === "PUT")?.body).toMatchObject({
+      newBartenderPassword: "stirred",
+      currentBartenderPassword: "shaker",
+    });
+  });
+
   // Everyone still holding the printed code is locked out, so it asks.
   it("asks before making a new guest link, and does nothing if you say no", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);

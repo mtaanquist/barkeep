@@ -17,7 +17,7 @@ export type Db = DatabaseType.Database;
 export interface BarRow extends Bar {
   bartender_password_hash: string;
   guest_password_hash: string;
-  /** Empty means the bar still uses the original fixed QR link. */
+  /** The secret in the QR link. Every bar has one; it never leaves the server. */
   guest_token: string | null;
 }
 

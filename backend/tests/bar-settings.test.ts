@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
 import request from "supertest";
+import bcrypt from "bcrypt";
 
 import {
   makeTestApp,
@@ -309,6 +310,65 @@ describe("what a host can set on a bar", () => {
       expect(one.body).not.toHaveProperty("guest_token");
       expect(list.body[0]).not.toHaveProperty("guest_token");
       expect(saved.body).not.toHaveProperty("guest_token");
+    });
+  });
+
+  describe("protecting the bar from a tablet left signed in", () => {
+    const useCode = (code: string) =>
+      db
+        .prepare("UPDATE bars SET bartender_password_hash = ? WHERE id = ?")
+        .run(bcrypt.hashSync(code, 4), barId);
+
+    const signIn = (password: string) =>
+      request(app)
+        .post("/api/auth/bartender")
+        .send({ barId, password });
+
+    it("needs the current bartender code to set a new one", async () => {
+      useCode("shaker");
+
+      const without = await setBar({ newBartenderPassword: "stolen" });
+      expect(without.status).toBe(403);
+      expect(without.body.code).toBe("password_incorrect");
+
+      const wrong = await setBar({
+        newBartenderPassword: "stolen",
+        currentBartenderPassword: "guess",
+      });
+      expect(wrong.status).toBe(403);
+      expect((await signIn("shaker")).status).toBe(200);
+
+      const right = await setBar({
+        newBartenderPassword: "stirred",
+        currentBartenderPassword: "shaker",
+      });
+      expect(right.status).toBe(200);
+      expect((await signIn("stirred")).status).toBe(200);
+    });
+
+    it("leaves other settings free to change without it", async () => {
+      expect((await setBar({ name: "Somewhere New" })).status).toBe(200);
+    });
+
+    it("retires a deleted bar rather than wiping it, so it can come back", async () => {
+      const bar = db
+        .prepare("SELECT name FROM bars WHERE id = ?")
+        .get(barId) as { name: string };
+
+      const res = await request(app)
+        .delete(`/api/bars/${barId}`)
+        .set("Cookie", asBartender())
+        .send({ confirmationName: bar.name });
+      expect(res.status).toBe(200);
+
+      const row = db
+        .prepare("SELECT deleted_at FROM bars WHERE id = ?")
+        .get(barId) as { deleted_at: string | null } | undefined;
+      expect(row?.deleted_at).toEqual(expect.any(String));
+      const drinksLeft = db
+        .prepare("SELECT COUNT(*) AS n FROM drinks WHERE bar_id = ?")
+        .get(barId) as { n: number };
+      expect(drinksLeft.n).toBeGreaterThan(0);
     });
   });
 });

@@ -27,6 +27,7 @@ import { HASH_ROUNDS } from "../config.js";
 import { setSessionCookie } from "../auth/session.js";
 import {
   listRegulars,
+  PASSWORD_INCORRECT,
   renameRegular,
   resolveGuest,
   setRegularPassword,
@@ -220,9 +221,25 @@ export default function createBarRoutes({
     "/:id",
     route(async (req, res) => {
       const barId = ownBar(req, res);
-      findBar(db, barId);
+      const bar = findBar(db, barId);
 
       const body = req.body as Record<string, unknown>;
+
+      // Changing the bartender code takes the current one, so a tablet left
+      // signed in on the counter can't be used to lock the host out.
+      if (wasSent(body, "newBartenderPassword")) {
+        const current = optionalText(body, "currentBartenderPassword") ?? "";
+        const matches = await bcrypt.compare(
+          current,
+          bar.bartender_password_hash
+        );
+        if (!matches) {
+          throw HttpError.forbidden(
+            "The current bartender code is wrong",
+            PASSWORD_INCORRECT
+          );
+        }
+      }
 
       const changes: Record<string, unknown> = {
         name: wasSent(body, "name")
@@ -342,12 +359,15 @@ export default function createBarRoutes({
         );
       }
 
-      run(db, "DELETE FROM bars WHERE id = ?", barId);
+      // Retired rather than removed, the same as from the operator panel, so
+      // it can be brought back until the purge takes it.
+      run(
+        db,
+        "UPDATE bars SET deleted_at = datetime('now') WHERE id = ? AND deleted_at IS NULL",
+        barId
+      );
 
-      res.json({
-        success: true,
-        message: `Bar "${bar.name}" and all associated data deleted successfully`,
-      });
+      res.json({ success: true });
     })
   );
 
