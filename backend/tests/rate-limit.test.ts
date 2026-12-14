@@ -7,7 +7,10 @@ import {
   makeTempDir,
   cleanUpTempDirs,
 } from "./helpers.js";
-import { ADMIN_ATTEMPT_LIMIT } from "../src/rateLimit.js";
+import {
+  ADMIN_ATTEMPT_LIMIT,
+  BAR_CREATION_LIMIT,
+} from "../src/rateLimit.js";
 
 afterAll(cleanUpTempDirs);
 
@@ -53,6 +56,33 @@ describe("throttling wrong passwords", () => {
         .post("/api/operator/login")
         .send({ password: OPERATOR_PASSWORD });
       expect(res.status).toBe(200);
+    }
+  });
+});
+
+describe("throttling new bars", () => {
+  // Anyone can make a bar, so a script could otherwise make thousands.
+  it("stops one visitor making bar after bar", async () => {
+    const app = makeApp();
+    const makeBar = (n: number) =>
+      request(app).post("/api/bars").send({
+        name: `Bar ${n}`,
+        bartenderPassword: "shaker",
+        guestPassword: "gin1",
+      });
+
+    for (let i = 0; i < BAR_CREATION_LIMIT; i++) {
+      expect((await makeBar(i)).status).toBe(201);
+    }
+
+    const blocked = await makeBar(BAR_CREATION_LIMIT);
+    expect(blocked.status).toBe(429);
+  }, 30_000);
+
+  it("leaves the rest of the bar routes alone", async () => {
+    const app = makeApp();
+    for (let i = 0; i < BAR_CREATION_LIMIT + 3; i++) {
+      expect((await request(app).get("/api/bars")).status).toBe(200);
     }
   });
 });

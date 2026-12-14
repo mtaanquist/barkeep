@@ -11,11 +11,19 @@ export const ADMIN_ATTEMPT_LIMIT = 10;
 // A party of guests may all share one home connection, so theirs is looser.
 export const GUEST_ATTEMPT_LIMIT = 30;
 
-function limiter(max: number): RateLimitRequestHandler {
+// Making a bar needs no sign-in, and each one costs two slow password hashes,
+// so this counts every attempt. A host makes one or two, not dozens.
+export const BAR_CREATION_LIMIT = 5;
+const BAR_CREATION_WINDOW_MS = 60 * 60 * 1000;
+
+function limiter(
+  max: number,
+  { windowMs = WINDOW_MS, onlyFailures = true } = {}
+): RateLimitRequestHandler {
   return rateLimit({
-    windowMs: WINDOW_MS,
+    windowMs,
     limit: max,
-    skipSuccessfulRequests: true,
+    skipSuccessfulRequests: onlyFailures,
     standardHeaders: true,
     legacyHeaders: false,
     handler: (_req, res) => {
@@ -33,3 +41,10 @@ export const adminLoginLimiter = (): RateLimitRequestHandler =>
 /** For the guest sign-ins, which a crowd may all come through at once. */
 export const guestLoginLimiter = (): RateLimitRequestHandler =>
   limiter(GUEST_ATTEMPT_LIMIT);
+
+/** For making a new bar, which anyone who can reach the site may try. */
+export const barCreationLimiter = (): RateLimitRequestHandler =>
+  limiter(BAR_CREATION_LIMIT, {
+    windowMs: BAR_CREATION_WINDOW_MS,
+    onlyFailures: false,
+  });

@@ -17,7 +17,11 @@ import {
 } from "./config.js";
 import { errorReply, route } from "./http.js";
 import { attachSession } from "./auth/middleware.js";
-import { adminLoginLimiter, guestLoginLimiter } from "./rateLimit.js";
+import {
+  adminLoginLimiter,
+  barCreationLimiter,
+  guestLoginLimiter,
+} from "./rateLimit.js";
 import { createRealtime } from "./realtime.js";
 import type { Db } from "./db/queries.js";
 
@@ -189,6 +193,7 @@ export function createApp({
     app.use("/api/operator/login", admin);
     app.use("/api/auth/guest", guest);
     app.use("/api/bars/:id/guest-token-login", guest);
+    app.post("/api/bars", barCreationLimiter());
   }
 
   app.use("/api/bars", createBarRoutes({ db, publicUrl }));
