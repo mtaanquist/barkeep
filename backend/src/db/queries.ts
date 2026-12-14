@@ -22,6 +22,8 @@ export interface BarRow extends Bar {
   /** Sign-ins made before these moments (in ms) no longer count. */
   bartender_sessions_from: number | null;
   guest_sessions_from: number | null;
+  /** When the switch to stop taking orders was turned on (in ms). */
+  orders_closed_at: number | null;
 }
 
 /**
@@ -46,8 +48,10 @@ export function publicBar(bar: BarRow): Bar {
     guest_token,
     bartender_sessions_from,
     guest_sessions_from,
+    orders_closed_at,
     ...rest
   } = bar;
+  void orders_closed_at;
   void bartender_sessions_from;
   void guest_sessions_from;
   void bartender_password_hash;

@@ -16,6 +16,29 @@ export class ApiError extends Error {
   }
 }
 
+type SignedOutListener = () => void;
+const signedOutListeners = new Set<SignedOutListener>();
+
+/**
+ * Runs `listener` whenever the server says this browser is no longer signed
+ * in — the sign-in ran out, or a new code or QR link withdrew it. Returns a
+ * way to stop listening.
+ */
+export function whenSignedOut(listener: SignedOutListener): () => void {
+  signedOutListeners.add(listener);
+  return () => signedOutListeners.delete(listener);
+}
+
+/**
+ * Tells everyone listening that the sign-in has gone. The operator panel has a
+ * sign-in of its own, so its replies say nothing about the bar's.
+ */
+function noticeSignedOut(endpoint: string, status: number, code?: string): void {
+  if (status !== 401 || code !== "not_signed_in") return;
+  if (endpoint.startsWith("/operator")) return;
+  for (const listener of signedOutListeners) listener();
+}
+
 /**
  * Talks to the API. Anything other than a success is turned into an error
  * carrying the message the server sent, which is what the pages show.
@@ -42,6 +65,8 @@ export async function apiCall<T = unknown>(
     const problem = await response
       .json()
       .catch(() => ({ error: `HTTP ${response.status}` }));
+
+    noticeSignedOut(endpoint, response.status, problem.code);
 
     throw new ApiError(
       problem.error || `HTTP ${response.status}`,

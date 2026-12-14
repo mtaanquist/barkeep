@@ -32,7 +32,11 @@ function fakeListener(barId: number | null, name?: string) {
 
   const written: string[] = [];
   const res = {
-    locals: barId === null ? ({} as Record<string, unknown>) : { session },
+    locals:
+      barId === null
+        ? ({} as Record<string, unknown>)
+        : // Signed in a moment ago, so a sign-out from now on counts.
+          { session, sessionIssuedAt: Date.now() - 1000 },
     writeHead: vi.fn(),
     write: (chunk: string) => written.push(chunk),
     end: vi.fn(),
@@ -376,5 +380,112 @@ describe("orders reach the people watching", () => {
 
     expect(mads.messages().map((m) => m.type)).toEqual(["order_deleted"]);
     expect(bo.messages()).toHaveLength(0);
+  });
+});
+
+// A sign-in can be withdrawn while the page is open. Each request checks the
+// cookie, but this connection was only checked when it opened.
+describe("a withdrawn sign-in stops hearing anything", () => {
+  /** Stands in for a regular: a guest who proved a password for their name. */
+  function fakeRegular(barId: number, name: string) {
+    const listener = fakeListener(barId, name);
+    const locals = listener.res.locals as { session: Record<string, unknown> };
+    locals.session["authenticated"] = true;
+    return listener;
+  }
+
+  const bartender = (barId: number) =>
+    sessionCookie({ barId, role: "bartender" });
+
+  it("closes the guests' connections when the QR link is renewed", async () => {
+    const { app, db } = makeTestApp();
+    const { barId } = seedBar(db);
+    const realtime = app.locals.realtime;
+
+    const guest = fakeListener(barId, "Bo");
+    const host = fakeListener(barId);
+    realtime.subscribe(guest.req, guest.res);
+    realtime.subscribe(host.req, host.res);
+
+    await request(app)
+      .post(`/api/bars/${barId}/rotate-guest-link`)
+      .set("Cookie", bartender(barId))
+      .expect(200);
+
+    expect(guest.res.end).toHaveBeenCalled();
+    expect(host.res.end).not.toHaveBeenCalled();
+    expect(realtime.listenerCount).toBe(1);
+  });
+
+  it("closes only the renamed regular's connection", async () => {
+    const { app, db } = makeTestApp();
+    const { barId } = seedBar(db);
+    const realtime = app.locals.realtime;
+    const accountId = Number(
+      db
+        .prepare(
+          "INSERT INTO guest_accounts (bar_id, name, password_hash) VALUES (?, 'Ada', 'x')"
+        )
+        .run(barId).lastInsertRowid
+    );
+
+    const ada = fakeRegular(barId, "Ada");
+    const bo = fakeListener(barId, "Bo");
+    realtime.subscribe(ada.req, ada.res);
+    realtime.subscribe(bo.req, bo.res);
+
+    await request(app)
+      .put(`/api/bars/${barId}/regulars/${accountId}`)
+      .set("Cookie", bartender(barId))
+      .send({ name: "Ada Lovelace" })
+      .expect(200);
+
+    expect(ada.res.end).toHaveBeenCalled();
+    expect(bo.res.end).not.toHaveBeenCalled();
+  });
+
+  it("closes everyone's connection to a retired bar, and no other bar's", async () => {
+    const { app, db } = makeTestApp();
+    const { barId } = seedBar(db);
+    const other = seedBar(db, { name: "Other Bar" }).barId;
+    const realtime = app.locals.realtime;
+
+    const guest = fakeListener(barId, "Bo");
+    const host = fakeListener(barId);
+    const elsewhere = fakeListener(other);
+    realtime.subscribe(guest.req, guest.res);
+    realtime.subscribe(host.req, host.res);
+    realtime.subscribe(elsewhere.req, elsewhere.res);
+
+    await request(app)
+      .delete(`/api/bars/${barId}`)
+      .set("Cookie", bartender(barId))
+      .send({ confirmationName: "Test Bar" })
+      .expect(200);
+
+    expect(guest.res.end).toHaveBeenCalled();
+    expect(host.res.end).toHaveBeenCalled();
+    expect(elsewhere.res.end).not.toHaveBeenCalled();
+  });
+
+  it("leaves everyone connected after an ordinary change", async () => {
+    const { app, db } = makeTestApp();
+    const { barId, drinkId } = seedBar(db);
+    const realtime = app.locals.realtime;
+
+    const guest = fakeListener(barId, "Bo");
+    const host = fakeListener(barId);
+    realtime.subscribe(guest.req, guest.res);
+    realtime.subscribe(host.req, host.res);
+
+    await request(app)
+      .post("/api/orders")
+      .set("Cookie", sessionCookie({ barId, role: "guest", name: "Bo" }))
+      .send({ drinkId })
+      .expect(201);
+
+    expect(guest.res.end).not.toHaveBeenCalled();
+    expect(host.res.end).not.toHaveBeenCalled();
+    expect(realtime.listenerCount).toBe(2);
   });
 });
