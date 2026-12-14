@@ -27,11 +27,8 @@ export const FRONTEND_DIR = path.resolve(
   process.env.FRONTEND_DIR || path.join(APP_ROOT, "public")
 );
 
-// Only needed in development, when the pages come from a different address.
-export const CORS_ORIGIN: string | undefined =
-  process.env.CORS_ORIGIN || process.env.FRONTEND_URL;
-
 // Web address to put in QR codes. Worked out from the request if unset.
+// FRONTEND_URL is the older name for it, still read so old setups keep working.
 export const PUBLIC_URL = (
   process.env.PUBLIC_URL ||
   process.env.FRONTEND_URL ||

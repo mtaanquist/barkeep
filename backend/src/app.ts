@@ -1,5 +1,4 @@
 import express, { type Express } from "express";
-import cors from "cors";
 import helmet from "helmet";
 import { createHash } from "node:crypto";
 import path from "path";
@@ -8,7 +7,6 @@ import fs from "fs";
 import {
   UPLOADS_DIR,
   FRONTEND_DIR,
-  CORS_ORIGIN,
   PUBLIC_URL,
   TRUST_PROXY,
   NODE_ENV,
@@ -40,7 +38,6 @@ export interface AppOptions {
   db: Db;
   uploadsDir?: string;
   frontendDir?: string;
-  corsOrigin?: string | undefined;
   publicUrl?: string;
   trustProxy?: TrustProxy;
   requestLogging?: boolean;
@@ -108,7 +105,6 @@ export function createApp({
   db,
   uploadsDir = UPLOADS_DIR,
   frontendDir = FRONTEND_DIR,
-  corsOrigin = CORS_ORIGIN,
   publicUrl = PUBLIC_URL,
   trustProxy = TRUST_PROXY,
   requestLogging = NODE_ENV !== "test",
@@ -125,10 +121,6 @@ export function createApp({
   // Lets QR codes use the address guests actually came in on when a reverse
   // proxy sits in front.
   app.set("trust proxy", trustProxy);
-
-  if (corsOrigin) {
-    app.use(cors({ origin: corsOrigin, credentials: true }));
-  }
 
   // Photos come through multer, not here, so a request body is only ever small
   // fields. 1mb is plenty and caps how much an unsigned caller can make us hold.

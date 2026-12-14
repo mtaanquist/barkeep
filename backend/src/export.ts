@@ -92,8 +92,6 @@ export async function streamExport(
       "Content-Disposition",
       `attachment; filename="${exportName()}"`
     );
-    // So the pages can read the name back when they come from another address.
-    res.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
 
     const archive = new ZipArchive({ zlib: { level: 6 } });
 
