@@ -24,6 +24,7 @@ import {
   resolveGuest,
 } from "../auth/guestAccounts.js";
 import { closedAtEarlierParty } from "../orders/closing.js";
+import { liveUpdates } from "../realtime.js";
 import {
   buildUpdate,
   findBar,
@@ -91,6 +92,8 @@ export default function createAuthRoutes(db: Db): Router {
           last_orders_at: clearLastOrders ? null : undefined,
         });
         run(db, `UPDATE bars SET ${clause} WHERE id = ?`, ...values, bar.id);
+        // Guests' open pages still think the bar is closed.
+        liveUpdates(req)?.announce(bar.id, { type: "bar_changed" });
         return res.json(signedInAs(findBar(db, bar.id), "bartender"));
       }
 

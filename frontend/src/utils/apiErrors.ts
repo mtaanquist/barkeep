@@ -8,6 +8,7 @@ const SAYS: Partial<Record<string, TranslationKeys>> = {
   order_limit_reached: "errorOrderLimit",
   not_signed_in: "errorNotSignedIn",
   bar_not_found: "errorBarNotFound",
+  bar_name_taken: "errorBarNameTaken",
   drink_not_found: "errorDrinkNotFound",
   name_too_short: "errorNameTooShort",
   no_account_for_name: "errorNoAccount",

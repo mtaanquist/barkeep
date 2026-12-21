@@ -156,9 +156,11 @@ const SettingsTab: React.FC = () => {
       setError(
         err instanceof ApiError && err.code === "password_incorrect"
           ? t("errorWrongPassword")
-          : err instanceof Error
-            ? err.message
-            : t("errorGeneric")
+          : err instanceof ApiError && err.code === "bar_name_taken"
+            ? t("errorBarNameTaken")
+            : err instanceof Error
+              ? err.message
+              : t("errorGeneric")
       );
     } finally {
       setSaving(false);

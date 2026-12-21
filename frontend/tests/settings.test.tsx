@@ -7,6 +7,7 @@ import {
   aBar,
   fakeApi,
   FakeEventSource,
+  Refusal,
   signIn,
   type FakeApi,
 } from "./helpers";
@@ -16,8 +17,12 @@ let api: FakeApi;
 /** The bar as the server has it now, which a test can change underneath. */
 let onServer = aBar();
 
+/** What saving answers with, unless a test says otherwise. */
+let onSave: unknown = undefined;
+
 const serve = () => {
   api = fakeApi((path, options) => {
+    if (options.method === "PUT" && onSave !== undefined) return onSave;
     if (path === "/api/bars/1" && !options.method) return onServer;
     if (path.includes("/analytics"))
       return {
@@ -48,6 +53,7 @@ beforeEach(() => {
   FakeEventSource.reset();
   vi.stubGlobal("EventSource", FakeEventSource);
   onServer = aBar();
+  onSave = undefined;
   signIn({ as: "bartender" });
   serve();
 });
@@ -79,6 +85,28 @@ describe("the bar's settings", () => {
 
     const sent = api.calls.find((call) => call.method === "PUT");
     expect(sent?.body).toMatchObject({ name: "Hos Astrid", language: "da" });
+  });
+
+  // The server's English "already exists" was shown as-is to Danish bars.
+  it("says a name is taken in the bar's language", async () => {
+    onServer = aBar({ language: "da" });
+    signIn({ as: "bartender", bar: onServer });
+    onSave = new Refusal(409, {
+      error: "A bar with this name already exists",
+      code: "bar_name_taken",
+    });
+    openSettings();
+
+    const name = await screen.findByLabelText("Barens navn");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Fredagsbar");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Gem indstillinger" })
+    );
+
+    expect(
+      await screen.findByText("Der findes allerede en bar med det navn")
+    ).toBeInTheDocument();
   });
 
   it("says so once it has saved, in the bar's language", async () => {
