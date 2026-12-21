@@ -347,6 +347,7 @@ export interface TranslationMap {
   errorOrderLimit: string;
   errorNotSignedIn: string;
   errorBarNotFound: string;
+  errorBarNameTaken: string;
   errorDrinkNotFound: string;
   errorNameTooShort: string;
   errorNoAccount: string;
@@ -794,6 +795,7 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
       "You already have as many drinks on the go as this bar allows",
     errorNotSignedIn: "Please sign in",
     errorBarNotFound: "The bar was not found",
+    errorBarNameTaken: "There is already a bar with this name",
     errorDrinkNotFound: "That drink was not found",
     errorNameTooShort: "Your name must be at least 2 characters",
     errorNoAccount: "No account for that name",
@@ -1211,6 +1213,7 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
       "Du har allerede det antal af drinks bestilt som du må",
     errorNotSignedIn: "Log ind",
     errorBarNotFound: "Baren blev ikke fundet",
+    errorBarNameTaken: "Der findes allerede en bar med det navn",
     errorDrinkNotFound: "Drink blev ikke fundet",
     errorNameTooShort: "Dit navn skal være mindst 2 tegn",
     errorNoAccount: "Ingen konto fundet for navnet",

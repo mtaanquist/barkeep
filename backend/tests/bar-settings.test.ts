@@ -192,6 +192,25 @@ describe("what a host can set on a bar", () => {
       expect((await orderAtOwnBar()).status).toBe(201);
     });
 
+    // Guests' open pages kept showing the bar closed until they reloaded.
+    it("tells everyone watching when the bartender reopens the bar", async () => {
+      closedLastNight();
+      announce.mockClear();
+
+      await signInAsBartender();
+
+      expect(announce).toHaveBeenCalledWith(ownBarId, { type: "bar_changed" });
+    });
+
+    it("says nothing when signing in changes nothing", async () => {
+      await setOwnBar({ ordersClosed: true });
+      announce.mockClear();
+
+      await signInAsBartender();
+
+      expect(announce).not.toHaveBeenCalled();
+    });
+
     // A second tablet signing in at the same party is not the bar opening.
     it("keeps the switch if it was turned on tonight", async () => {
       await setOwnBar({ ordersClosed: true });

@@ -2,6 +2,7 @@ import React from "react";
 import { useApp } from "../hooks/useApp";
 import type { Bar } from "../types";
 import { useTranslation } from "../utils/translations";
+import { ApiError } from "../utils/api";
 
 interface BarCreatorProps {
   onBack: () => void;
@@ -50,7 +51,13 @@ const BarCreator: React.FC<BarCreatorProps> = ({ onBack, onSuccess }) => {
 
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errorGeneric"));
+      setError(
+        err instanceof ApiError && err.code === "bar_name_taken"
+          ? t("errorBarNameTaken")
+          : err instanceof Error
+            ? err.message
+            : t("errorGeneric")
+      );
     } finally {
       setLoading(false);
     }
