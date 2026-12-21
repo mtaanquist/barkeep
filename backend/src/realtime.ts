@@ -6,8 +6,9 @@
 
 import type { Request, Response } from "express";
 import type { LiveUpdate } from "../../shared/types.js";
-import { currentSession } from "./auth/middleware.js";
-import type { Session } from "./auth/session.js";
+import { currentSession, sessionIssuedAt } from "./auth/middleware.js";
+import { stillSignedIn, type IssuedSession } from "./auth/signOut.js";
+import type { Db } from "./db/queries.js";
 
 const KEEPALIVE_MS = 25000;
 
@@ -19,9 +20,11 @@ type Update = WithoutTimestamp<LiveUpdate>;
 
 interface Listener {
   barId: number;
-  role: Session["role"];
+  role: IssuedSession["role"];
   /** The guest's name, so we only send them their own orders. */
   name: string | undefined;
+  /** The sign-in this connection was opened with, to check again later. */
+  session: IssuedSession;
   res: Response;
 }
 
@@ -44,6 +47,12 @@ export interface Realtime {
    * which is why it does not have to.
    */
   announce(barId: number | string, data: Update): void;
+  /**
+   * Closes every connection whose sign-in no longer stands — a new code, a
+   * new QR link, a retired bar, a renamed regular. The browser then tries
+   * again and is turned away.
+   */
+  dropSignedOut(db: Db): void;
   closeAll(): void;
   readonly listenerCount: number;
 }
@@ -60,8 +69,9 @@ export function createRealtime(): Realtime {
     // The bar comes from the cookie, so a browser only ever watches the bar it
     // signed in to — no listening in on another by changing the address.
     const session = currentSession(res);
+    const iat = sessionIssuedAt(res);
 
-    if (!session) {
+    if (!session || iat === undefined) {
       res.status(401).json({ error: "Please sign in" });
       return;
     }
@@ -85,6 +95,7 @@ export function createRealtime(): Realtime {
       barId,
       role: session.role,
       name: session.name,
+      session: { ...session, iat },
       res,
     };
     clients.add(client);
@@ -155,6 +166,21 @@ export function createRealtime(): Realtime {
     send(barId, data);
   }
 
+  function end(client: Listener): void {
+    clients.delete(client);
+    try {
+      client.res.end();
+    } catch {
+      // Already gone.
+    }
+  }
+
+  function dropSignedOut(db: Db): void {
+    for (const client of clients) {
+      if (!stillSignedIn(db, client.session)) end(client);
+    }
+  }
+
   function closeAll(): void {
     for (const client of clients) {
       try {
@@ -170,6 +196,7 @@ export function createRealtime(): Realtime {
     subscribe,
     broadcast,
     announce,
+    dropSignedOut,
     closeAll,
     get listenerCount() {
       return clients.size;
