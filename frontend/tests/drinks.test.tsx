@@ -16,6 +16,7 @@ const cardActions = {
   onOrder: vi.fn(),
   onToggleFavourite: vi.fn(),
   disabled: false,
+  disabledText: "",
   loading: false,
   t,
 };

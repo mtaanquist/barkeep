@@ -15,6 +15,8 @@ import {
 
 /** The shortest a claimed-name password may be. Light, for a party app. */
 export const GUEST_PASSWORD_MIN = 4;
+/** So the page can say it in the bar's language. */
+export const PASSWORD_TOO_SHORT = "password_too_short";
 
 // Tags the pages branch on, so they never have to read our English messages.
 // A claimed name and a wrong password are both a 401; these tell them apart.
@@ -79,7 +81,8 @@ export async function resolveGuest(
   if (pw) {
     if (pw.length < GUEST_PASSWORD_MIN) {
       throw HttpError.badRequest(
-        `Password must be at least ${GUEST_PASSWORD_MIN} characters long`
+        `Password must be at least ${GUEST_PASSWORD_MIN} characters long`,
+        PASSWORD_TOO_SHORT
       );
     }
 
@@ -124,7 +127,8 @@ export async function claimGuestName(
   const pw = password.trim();
   if (pw.length < GUEST_PASSWORD_MIN) {
     throw HttpError.badRequest(
-      `Password must be at least ${GUEST_PASSWORD_MIN} characters long`
+      `Password must be at least ${GUEST_PASSWORD_MIN} characters long`,
+      PASSWORD_TOO_SHORT
     );
   }
 
@@ -162,7 +166,8 @@ export async function changeGuestPassword(
 
   if (newPassword.length < GUEST_PASSWORD_MIN) {
     throw HttpError.badRequest(
-      `Password must be at least ${GUEST_PASSWORD_MIN} characters long`
+      `Password must be at least ${GUEST_PASSWORD_MIN} characters long`,
+      PASSWORD_TOO_SHORT
     );
   }
 
@@ -293,7 +298,8 @@ export async function setRegularPassword(
   const trimmed = newPassword.trim();
   if (trimmed.length < GUEST_PASSWORD_MIN) {
     throw HttpError.badRequest(
-      `Password must be at least ${GUEST_PASSWORD_MIN} characters long`
+      `Password must be at least ${GUEST_PASSWORD_MIN} characters long`,
+      PASSWORD_TOO_SHORT
     );
   }
 

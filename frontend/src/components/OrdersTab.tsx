@@ -88,7 +88,7 @@ const OrdersTab: React.FC = () => {
         )
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update order");
+      setError(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
       setLoading(false);
     }

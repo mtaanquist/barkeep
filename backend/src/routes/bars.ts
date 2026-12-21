@@ -51,6 +51,7 @@ import {
   type Db,
 } from "../db/queries.js";
 import { AVAILABLE } from "../db/drinkIngredients.js";
+import { liveUpdates } from "../realtime.js";
 
 const LANGUAGES: readonly Language[] = ["en", "da"];
 
@@ -313,6 +314,10 @@ export default function createBarRoutes({
         signOutBartenders(db, barId);
         setSessionCookie(res, { barId, role: "bartender" });
       }
+
+      // Open pages read the bar once, so tell them to look again. Otherwise a
+      // guest keeps seeing the bar closed after it reopens.
+      liveUpdates(req)?.announce(barId, { type: "bar_changed" });
 
       res.json(
         one<Bar>(

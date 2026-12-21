@@ -18,11 +18,13 @@ describe("what a host can set on a bar", () => {
   let db: Db;
   let barId: number;
   let drinkId: number;
+  let announce: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     ({ app, db } = makeTestApp());
     ({ barId, drinkId } = seedBar(db));
-    app.locals.realtime = { broadcast: () => {} };
+    announce = vi.fn();
+    app.locals.realtime = { broadcast: () => {}, announce };
   });
 
   const asBartender = (id = barId) =>
@@ -38,6 +40,15 @@ describe("what a host can set on a bar", () => {
       .post("/api/orders")
       .set("Cookie", asGuest(customerName))
       .send({ drinkId, drinkTitle: "Negroni" });
+
+  // Open pages read the bar once. Without this a guest kept seeing the bar
+  // closed after it reopened, and a second bartender screen saved old values.
+  it("tells everyone watching the bar to look again", async () => {
+    const res = await setBar({ ordersClosed: true });
+
+    expect(res.status).toBe(200);
+    expect(announce).toHaveBeenCalledWith(barId, { type: "bar_changed" });
+  });
 
   describe("last orders", () => {
     it("stops taking new ones, and says so plainly", async () => {

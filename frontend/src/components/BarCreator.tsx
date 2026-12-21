@@ -26,7 +26,7 @@ const BarCreator: React.FC<BarCreatorProps> = ({ onBack, onSuccess }) => {
 
   const handleCreateBar = async () => {
     if (!barForm.name || !barForm.bartenderPassword || !barForm.guestPassword) {
-      setError("All fields are required");
+      setError(t("errorAllFieldsRequired"));
       return;
     }
 
@@ -50,7 +50,7 @@ const BarCreator: React.FC<BarCreatorProps> = ({ onBack, onSuccess }) => {
 
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create bar");
+      setError(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
       setLoading(false);
     }

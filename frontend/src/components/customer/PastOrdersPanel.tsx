@@ -10,7 +10,10 @@ interface PastOrdersPanelProps {
   drinks: Drink[];
   customerName: string;
   /** The drink already on the go, which is what stops a second one. */
-  currentOrder: Order | undefined;
+  /** How many of the guest's orders are on the way. */
+  inProgress: number;
+  /** Whether that is as many as the bar allows at once. */
+  atLimit: boolean;
   loading: boolean;
   /** Something is asking on top of the panel, so Escape belongs to that. */
   dialogOnTop?: boolean;
@@ -37,7 +40,8 @@ const PastOrdersPanel: React.FC<PastOrdersPanelProps> = ({
   orders,
   drinks,
   customerName,
-  currentOrder,
+  inProgress,
+  atLimit,
   loading,
   dialogOnTop = false,
   t,
@@ -81,9 +85,8 @@ const PastOrdersPanel: React.FC<PastOrdersPanelProps> = ({
         aria-modal="true"
         aria-label={t("pastOrders")}
         // It stops above the dock: a drink going ready still has to be seen.
-        className={`relative w-full sm:max-w-105 bg-surface border-l border-border flex flex-col ${
-          currentOrder ? "mb-[70px]" : ""
-        }`}
+        className="relative w-full sm:max-w-105 bg-surface border-l border-border flex flex-col"
+        style={{ marginBottom: inProgress * 70 }}
       >
         <div className="shrink-0 px-4 py-3 border-b border-border flex items-center gap-3">
           <button
@@ -118,7 +121,7 @@ const PastOrdersPanel: React.FC<PastOrdersPanelProps> = ({
                     const canOrderAgain =
                       !!drink &&
                       drink.available === 1 &&
-                      !currentOrder &&
+                      !atLimit &&
                       !loading;
 
                     return (
@@ -178,9 +181,13 @@ const PastOrdersPanel: React.FC<PastOrdersPanelProps> = ({
           )}
 
           {/* Why the buttons are dim, next to them rather than in an alert. */}
-          {currentOrder && mine.length > 0 && (
+          {atLimit && mine.length > 0 && (
             <p className="text-body text-text-muted">
-              {t("reorderWhenCollected")}
+              {t(
+                inProgress > 1
+                  ? "reorderWhenOneCollected"
+                  : "reorderWhenCollected"
+              )}
             </p>
           )}
 

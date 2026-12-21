@@ -112,7 +112,7 @@ const MenuTab: React.FC = () => {
 
       setDrinks((prev) => prev.filter((drink) => drink.id !== id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete drink");
+      setError(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
       setLoading(false);
     }
@@ -134,7 +134,7 @@ const MenuTab: React.FC = () => {
         )
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to toggle stock");
+      setError(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
       setLoading(false);
     }

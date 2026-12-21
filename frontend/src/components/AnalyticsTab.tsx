@@ -100,15 +100,15 @@ const AnalyticsTab: React.FC = () => {
         <StatCard
           icon={<Coffee className="w-6 h-6 text-text-muted" />}
           tint="bg-surface-sunken"
-          label="Top Drink"
-          value={topDrink || "N/A"}
+          label={t("topDrink")}
+          value={topDrink || t("noneYet")}
           small
         />
         <StatCard
           icon={<Clock className="w-6 h-6 text-text-muted" />}
           tint="bg-surface-sunken"
-          label="Peak Hour"
-          value={analytics.peakHours[0]?.hour || "N/A"}
+          label={t("peakHour")}
+          value={analytics.peakHours[0]?.hour || t("noneYet")}
           small
         />
       </div>
@@ -122,7 +122,7 @@ const AnalyticsTab: React.FC = () => {
             value: d.order_count,
           }))}
           emptyIcon={<Coffee className="w-12 h-12 mx-auto mb-3 opacity-50" />}
-          emptyMessage="No order data yet"
+          emptyMessage={t("noOrderData")}
           barColour="bg-text"
         />
 
@@ -134,7 +134,7 @@ const AnalyticsTab: React.FC = () => {
             value: h.count,
           }))}
           emptyIcon={<Clock className="w-12 h-12 mx-auto mb-3 opacity-50" />}
-          emptyMessage="No peak hour data yet"
+          emptyMessage={t("noPeakHourData")}
           barColour="bg-text"
         />
       </div>
@@ -169,12 +169,12 @@ const AnalyticsTab: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <StatList
-            heading="Today's Performance"
+            heading={t("todaysPerformance")}
             rows={[
-              { label: "Orders placed", value: analytics.ordersToday },
-              { label: "Orders completed", value: completedToday },
+              { label: t("ordersPlaced"), value: analytics.ordersToday },
+              { label: t("ordersCompleted"), value: completedToday },
               {
-                label: "Completion rate",
+                label: t("completionRate"),
                 value: `${
                   analytics.ordersToday > 0
                     ? Math.round((completedToday / analytics.ordersToday) * 100)
@@ -185,16 +185,22 @@ const AnalyticsTab: React.FC = () => {
           />
 
           <StatList
-            heading="All Time Stats"
+            heading={t("allTimeStats")}
             rows={[
-              { label: "Total orders", value: analytics.totalOrders },
+              { label: t("totalOrders"), value: analytics.totalOrders },
               {
                 // The server works this out over the report's window, so the
                 // label says which window rather than implying all time.
-                label: `Avg orders per day (last ${analytics.period})`,
+                label: t("averagePerDay").replace(
+                  "{n}",
+                  String(parseInt(analytics.period, 10)),
+                ),
                 value: analytics.averageOrdersPerDay,
               },
-              { label: "Most popular drink", value: topDrink || "None" },
+              {
+                label: t("mostPopularDrink"),
+                value: topDrink || t("noneYet"),
+              },
             ]}
           />
         </div>

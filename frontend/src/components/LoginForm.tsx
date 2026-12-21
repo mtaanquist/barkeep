@@ -65,7 +65,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
     }
 
     if (!barId) {
-      setError("Bar information is missing");
+      setError(t("errorBarMissing"));
       return;
     }
 
@@ -109,7 +109,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
       // A claimed name reveals the password field; a wrong one says so. A wrong
       // bar password and a wrong name password are both a 401, but only the
       // name password carries a code, so classify tells them apart.
-      setError(claim.classify(err, "Login failed"));
+      setError(claim.classify(err, "errorLoginFailed"));
     } finally {
       setLoading(false);
     }
@@ -125,13 +125,15 @@ const LoginForm: React.FC<LoginFormProps> = ({
     <div className="space-y-4">
       <div className="flex items-center justify-between mb-4">
         <h4 className="font-semibold text-text">
-          {targetBar ? `Login to ${targetBar.name}` : 'Bar Login'}
+          {targetBar
+            ? t("loginTo").replace("{bar}", targetBar.name)
+            : t("barLogin")}
         </h4>
         <button
           onClick={onBack}
           className="text-sm text-text-muted hover:text-text"
         >
-          ← {targetBar ? 'Change Bar' : 'Back'}
+          ← {targetBar ? t("changeBar") : t("back")}
         </button>
       </div>
 
@@ -181,6 +183,8 @@ const LoginForm: React.FC<LoginFormProps> = ({
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? t("hidePassword") : t("showPassword")}
+              aria-pressed={showPassword}
               className="absolute right-3 top-3 text-text-muted hover:text-text"
             >
               {showPassword ? (
