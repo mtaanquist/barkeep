@@ -70,6 +70,20 @@ describe("claiming a name", () => {
     expect(account?.name).toBe("Ada");
   });
 
+  // Tagged so a Danish bar can say it in Danish rather than show our English.
+  it("refuses a password that is too short, with a tag the page can read", async () => {
+    const { app, db } = makeTestApp();
+    const { barId, token } = seedBarWithToken(db);
+
+    const res = await tokenLogin(app, barId, token, {
+      customerName: "Bea",
+      accountPassword: "abc",
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("password_too_short");
+  });
+
   it("refuses a claimed name with no password, and says so distinctly", async () => {
     const { app, db } = makeTestApp();
     const { barId, token } = seedBarWithToken(db);
@@ -512,5 +526,46 @@ describe("changing a regular's password", () => {
 
     expect(res.status).toBe(401);
     expect(res.body.code).toBe("password_incorrect");
+  });
+});
+
+// Their open page knows them by the old name, so a drink in the queue would
+// never reach them.
+describe("renaming a regular with a drink on the way", () => {
+  it("is refused until the drink has been served", async () => {
+    const { app, db } = makeTestApp();
+    const { barId, drinkId } = seedBarWithToken(db);
+    const accountId = Number(
+      db
+        .prepare("INSERT INTO guest_accounts (bar_id, name, password_hash) VALUES (?, 'Ada', 'x')")
+        .run(barId).lastInsertRowid
+    );
+    const order = db
+      .prepare(
+        "INSERT INTO orders (bar_id, customer_name, drink_id, drink_title, status) VALUES (?, 'ada', ?, 'Negroni', 'ready')"
+      )
+      .run(barId, drinkId);
+
+    const refused = await request(app)
+      .put(`/api/bars/${barId}/regulars/${accountId}`)
+      .set("Cookie", sessionCookie({ barId, role: "bartender" }))
+      .send({ name: "Ada Lovelace" });
+
+    expect(refused.status).toBe(409);
+    expect(refused.body.code).toBe("has_open_orders");
+    expect(
+      db.prepare("SELECT name FROM guest_accounts WHERE id = ?").get(accountId)
+    ).toEqual({ name: "Ada" });
+
+    db.prepare("UPDATE orders SET status = 'processed' WHERE id = ?").run(
+      order.lastInsertRowid
+    );
+
+    const allowed = await request(app)
+      .put(`/api/bars/${barId}/regulars/${accountId}`)
+      .set("Cookie", sessionCookie({ barId, role: "bartender" }))
+      .send({ name: "Ada Lovelace" });
+
+    expect(allowed.status).toBe(200);
   });
 });

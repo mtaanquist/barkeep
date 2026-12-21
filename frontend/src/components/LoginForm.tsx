@@ -3,9 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, LogIn } from "lucide-react";
 import { useApp } from "../hooks/useApp";
 import { useGuestClaim } from "../hooks/useGuestClaim";
-import type { Bar, SignedIn } from "../types";
+import type { Bar, SignedIn, UserType } from "../types";
 import { useTranslation } from "../utils/translations";
-import { rememberMe } from "../hooks/useSessionManager";
+import { ACTIVITY_KEY, rememberMe } from "../hooks/useSessionManager";
 import ToggleRow from "./ToggleRow";
 
 interface LoginFormProps {
@@ -22,13 +22,13 @@ const LoginForm: React.FC<LoginFormProps> = ({
   prefilledBarId 
 }) => {
   const {
-    userType,
     currentBar,
     language,
     loading,
     loginForm,
     showPassword,
     setUserType,
+    setCurrentBar,
     setLoginForm,
     setShowPassword,
     setCustomerName,
@@ -46,12 +46,9 @@ const LoginForm: React.FC<LoginFormProps> = ({
   const targetBar = bar || currentBar;
   const barId = prefilledBarId || targetBar?.id;
 
-  // Set the mode if provided
-  React.useEffect(() => {
-    if (mode && !userType) {
-      setUserType(mode);
-    }
-  }, [mode, userType, setUserType]);
+  // Which door they are at. Kept here until the sign-in works: the rest of the
+  // app treats a role as being signed in, and would try to act on it early.
+  const [userType, setChosenRole] = useState<UserType | null>(mode ?? null);
 
   // Kept on by default: most people at a party are on their own phone.
   const [remember, setRemember] = useState(true);
@@ -68,7 +65,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
     }
 
     if (!barId) {
-      setError("Bar information is missing");
+      setError(t("errorBarMissing"));
       return;
     }
 
@@ -100,20 +97,26 @@ const LoginForm: React.FC<LoginFormProps> = ({
         setAuthenticated(response.authenticated === true);
         rememberMe(remember);
       }
+      setCurrentBar(response.bar);
+      setUserType(userType);
+
+      // Starts the idle clock now, or an old time from an earlier visit would
+      // sign them straight back out.
+      localStorage.setItem(ACTIVITY_KEY, Date.now().toString());
 
       navigate(userType === "bartender" ? "/bartender" : "/customer");
     } catch (err) {
       // A claimed name reveals the password field; a wrong one says so. A wrong
       // bar password and a wrong name password are both a 401, but only the
       // name password carries a code, so classify tells them apart.
-      setError(claim.classify(err, "Login failed"));
+      setError(claim.classify(err, "errorLoginFailed"));
     } finally {
       setLoading(false);
     }
   };
 
   const resetUserType = () => {
-    setUserType(null);
+    setChosenRole(null);
     setLoginForm({ password: "", name: "" });
     claim.reset();
   };
@@ -122,13 +125,15 @@ const LoginForm: React.FC<LoginFormProps> = ({
     <div className="space-y-4">
       <div className="flex items-center justify-between mb-4">
         <h4 className="font-semibold text-text">
-          {targetBar ? `Login to ${targetBar.name}` : 'Bar Login'}
+          {targetBar
+            ? t("loginTo").replace("{bar}", targetBar.name)
+            : t("barLogin")}
         </h4>
         <button
           onClick={onBack}
           className="text-sm text-text-muted hover:text-text"
         >
-          ← {targetBar ? 'Change Bar' : 'Back'}
+          ← {targetBar ? t("changeBar") : t("back")}
         </button>
       </div>
 
@@ -136,7 +141,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
       {!mode && (
         <div className="grid grid-cols-1 gap-3">
           <button
-            onClick={() => setUserType("bartender")}
+            onClick={() => setChosenRole("bartender")}
             className={`w-full py-3 rounded-md transition-colors font-medium flex items-center justify-center space-x-2 ${
               userType === "bartender"
                 ? "bg-text text-text-inverse"
@@ -147,7 +152,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
             <span>{t("bartenderLogin")}</span>
           </button>
           <button
-            onClick={() => setUserType("guest")}
+            onClick={() => setChosenRole("guest")}
             className={`w-full py-3 rounded-md transition-colors font-medium flex items-center justify-center space-x-2 ${
               userType === "guest"
                 ? "bg-text text-text-inverse"
@@ -178,6 +183,8 @@ const LoginForm: React.FC<LoginFormProps> = ({
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? t("hidePassword") : t("showPassword")}
+              aria-pressed={showPassword}
               className="absolute right-3 top-3 text-text-muted hover:text-text"
             >
               {showPassword ? (

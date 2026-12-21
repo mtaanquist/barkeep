@@ -7,7 +7,7 @@ import React, {
 } from "react";
 import { useApp } from "../hooks/useApp";
 import { LiveUpdatesContext } from "../hooks/useLiveUpdates";
-import type { LiveUpdate } from "../types";
+import type { Bar, LiveUpdate } from "../types";
 
 
 
@@ -22,8 +22,15 @@ export const LiveUpdatesProvider: React.FC<{ children: ReactNode }> = ({
   const [connectionError, setConnectionError] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  const { currentBar, userType, customerName, setDrinks, setOrders, apiCall } =
-    useApp();
+  const {
+    currentBar,
+    userType,
+    customerName,
+    setCurrentBar,
+    setDrinks,
+    setOrders,
+    apiCall,
+  } = useApp();
 
   const complainTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -40,6 +47,17 @@ export const LiveUpdatesProvider: React.FC<{ children: ReactNode }> = ({
       console.error("Could not refresh orders:", err);
     }
   }, [barId, apiCall, setOrders]);
+
+  // The bar is read once at sign-in, so whether it is taking orders goes stale
+  // unless it is asked for again when the settings change.
+  const refreshBar = useCallback(async () => {
+    if (!barId) return;
+    try {
+      setCurrentBar(await apiCall<Bar>(`/bars/${barId}`));
+    } catch (err) {
+      console.error("Could not refresh the bar:", err);
+    }
+  }, [barId, apiCall, setCurrentBar]);
 
   /**
    * The menu, from whichever end the person watching is at. A bartender sees
@@ -96,7 +114,18 @@ export const LiveUpdatesProvider: React.FC<{ children: ReactNode }> = ({
       }
     };
 
+    // Anything sent while the connection was down is gone, so after a drop
+    // ask for the orders, the menu and the bar again. The first open needs no
+    // catching up: the page has only just loaded them.
+    let openedBefore = false;
+
     source.onopen = () => {
+      if (openedBefore) {
+        void refreshOrders();
+        void refreshDrinks();
+        void refreshBar();
+      }
+      openedBefore = true;
       setIsConnected(true);
       setConnectionError(false);
       stopComplaining();
@@ -120,6 +149,9 @@ export const LiveUpdatesProvider: React.FC<{ children: ReactNode }> = ({
           case "menu_changed":
             refreshDrinks();
             break;
+          case "bar_changed":
+            refreshBar();
+            break;
         }
       } catch (err) {
         console.error("Could not read update:", event.data, err);
@@ -130,6 +162,12 @@ export const LiveUpdatesProvider: React.FC<{ children: ReactNode }> = ({
     source.onerror = () => {
       setIsConnected(false);
       startComplaining();
+      // The browser gives up when it is turned away, which is what happens
+      // once the sign-in has ended. Asking who we are confirms it, and a "not
+      // signed in" reply sends the page back to the start.
+      if (source.readyState === EventSource.CLOSED) {
+        apiCall("/auth/me").catch(() => {});
+      }
     };
 
     return () => {
@@ -137,7 +175,16 @@ export const LiveUpdatesProvider: React.FC<{ children: ReactNode }> = ({
       source.close();
       setIsConnected(false);
     };
-  }, [signedIn, barId, attempt, refreshDrinks, refreshOrders, setOrders]);
+  }, [
+    signedIn,
+    barId,
+    attempt,
+    refreshBar,
+    refreshDrinks,
+    refreshOrders,
+    setOrders,
+    apiCall,
+  ]);
 
   return (
     <LiveUpdatesContext.Provider

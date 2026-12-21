@@ -39,16 +39,19 @@ import {
 } from "../auth/middleware.js";
 import {
   all,
+  BAR_NAME_TAKEN,
   buildUpdate,
   count,
   findBar,
   one,
   publicBar,
   run,
+  withUniqueBarName,
   type BarRow,
   type Db,
 } from "../db/queries.js";
 import { AVAILABLE } from "../db/drinkIngredients.js";
+import { liveUpdates } from "../realtime.js";
 
 const LANGUAGES: readonly Language[] = ["en", "da"];
 
@@ -157,15 +160,19 @@ export default function createBarRoutes({
         ? requireLanguage((req.body as Record<string, unknown>)["language"])
         : "en";
 
-      // A retired bar frees its name; only a live one can clash.
+      // Checked first to spare two slow hashes. The insert below is what
+      // really keeps names apart. A retired bar frees its name.
       const taken = one<Pick<Bar, "id">>(
         db,
-        "SELECT id FROM bars WHERE name = ? AND deleted_at IS NULL",
+        "SELECT id FROM bars WHERE name = ? COLLATE NOCASE AND deleted_at IS NULL",
         name
       );
 
       if (taken) {
-        throw HttpError.conflict("A bar with this name already exists");
+        throw HttpError.conflict(
+          "A bar with this name already exists",
+          BAR_NAME_TAKEN
+        );
       }
 
       const [bartenderHash, guestHash] = await Promise.all([
@@ -173,15 +180,17 @@ export default function createBarRoutes({
         bcrypt.hash(guestPassword, HASH_ROUNDS),
       ]);
 
-      const { lastInsertRowid } = run(
-        db,
-        `INSERT INTO bars (name, bartender_password_hash, guest_password_hash, language, guest_token, created_at)
-         VALUES (?, ?, ?, ?, ?, datetime('now'))`,
-        name,
-        bartenderHash,
-        guestHash,
-        language,
-        newGuestToken()
+      const { lastInsertRowid } = withUniqueBarName(() =>
+        run(
+          db,
+          `INSERT INTO bars (name, bartender_password_hash, guest_password_hash, language, guest_token, created_at)
+           VALUES (?, ?, ?, ?, ?, datetime('now'))`,
+          name,
+          bartenderHash,
+          guestHash,
+          language,
+          newGuestToken()
+        )
       );
 
       const bar = findBar(db, Number(lastInsertRowid));
@@ -242,6 +251,10 @@ export default function createBarRoutes({
         }
       }
 
+      const closing = wasSent(body, "ordersClosed")
+        ? toFlag(body["ordersClosed"])
+        : undefined;
+
       const changes: Record<string, unknown> = {
         name: wasSent(body, "name")
           ? requireText(body, "name", { min: 2, label: "Bar name" })
@@ -252,9 +265,17 @@ export default function createBarRoutes({
         skip_approval: wasSent(body, "skipApproval")
           ? toFlag(body["skipApproval"])
           : undefined,
-        orders_closed: wasSent(body, "ordersClosed")
-          ? toFlag(body["ordersClosed"])
-          : undefined,
+        orders_closed: closing,
+        // Kept from the first time it was closed, so saving again doesn't
+        // make an old closing look new.
+        orders_closed_at:
+          closing === undefined
+            ? undefined
+            : closing === 1
+              ? bar.orders_closed === 1
+                ? (bar.orders_closed_at ?? Date.now())
+                : Date.now()
+              : null,
         max_active_orders: wasSent(body, "maxActiveOrders")
           ? requireOrderLimit(body["maxActiveOrders"])
           : undefined,
@@ -282,7 +303,9 @@ export default function createBarRoutes({
 
       const { clause, values } = buildUpdate(changes);
 
-      run(db, `UPDATE bars SET ${clause} WHERE id = ?`, ...values, barId);
+      withUniqueBarName(() =>
+        run(db, `UPDATE bars SET ${clause} WHERE id = ?`, ...values, barId)
+      );
 
       // A new code is a new lock: anyone in on the old one is signed out.
       // Whoever changed the bartender code stays signed in on a fresh cookie.
@@ -291,6 +314,10 @@ export default function createBarRoutes({
         signOutBartenders(db, barId);
         setSessionCookie(res, { barId, role: "bartender" });
       }
+
+      // Open pages read the bar once, so tell them to look again. Otherwise a
+      // guest keeps seeing the bar closed after it reopens.
+      liveUpdates(req)?.announce(barId, { type: "bar_changed" });
 
       res.json(
         one<Bar>(
@@ -338,7 +365,7 @@ export default function createBarRoutes({
           todayOrders: count(
             db,
             `SELECT COUNT(*) AS n FROM orders
-             WHERE bar_id = ? AND date(created_at) = date('now')`,
+             WHERE bar_id = ? AND date(created_at, 'localtime') = date('now', 'localtime')`,
             barId
           ),
         },

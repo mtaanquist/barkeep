@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useApp } from "./useApp";
-import { useTranslation } from "../utils/translations";
+import { useTranslation, type TranslationKeys } from "../utils/translations";
+import { saidPlainly } from "../utils/apiErrors";
 import { ApiError } from "../utils/api";
 
 /**
@@ -33,9 +34,9 @@ export function useGuestClaim() {
   /**
    * Turns a failed sign-in into the message to show. A claimed name reveals the
    * password field and returns null (nothing to say beyond the field itself); a
-   * wrong password says so; anything else passes its own message through.
+   * wrong password says so; anything else is said in the bar's language.
    */
-  const classify = (err: unknown, fallback: string): string | null => {
+  const classify = (err: unknown, fallback: TranslationKeys): string | null => {
     if (err instanceof ApiError && err.code === "name_claimed") {
       setNameClaimed(true);
       return null;
@@ -43,7 +44,7 @@ export function useGuestClaim() {
     if (err instanceof ApiError && err.code === "password_incorrect") {
       return t("wrongPassword");
     }
-    return err instanceof Error ? err.message : fallback;
+    return saidPlainly(err, t, fallback);
   };
 
   return {

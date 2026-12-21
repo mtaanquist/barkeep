@@ -3,6 +3,9 @@ import request from "supertest";
 import AdmZip from "adm-zip";
 import Database from "better-sqlite3";
 import fs from "fs";
+import http from "http";
+import type { AddressInfo } from "net";
+import { randomBytes } from "crypto";
 import path from "path";
 import type { Express } from "express";
 
@@ -200,5 +203,65 @@ describe("the note inside the archive", () => {
 
     // Counting after the copy would say two orders for a file holding one.
     expect(claimed).toBeLessThanOrEqual(actual);
+  });
+});
+
+describe("a download cancelled part way", () => {
+  const leftovers = (dir: string): string[] =>
+    fs.readdirSync(dir).filter((name) => name.startsWith("barkeep-export-"));
+
+  it("still cleans up the copy of the database it made", async () => {
+    const { app, db, uploadsDir } = makeTestApp({ operatorPassword: PASSWORD });
+    seedBar(db);
+
+    // Photos that don't shrink when zipped, so the download takes long enough
+    // to be cancelled in the middle.
+    for (let i = 0; i < 4; i += 1) {
+      fs.writeFileSync(path.join(uploadsDir, `drink-${i}.jpg`), randomBytes(8 * 1024 * 1024));
+    }
+
+    // The copy goes in the temporary folder, so give it one of its own to watch.
+    const scratch = makeTempDir("barkeep-tmp-");
+    const previous = process.env["TMPDIR"];
+    process.env["TMPDIR"] = scratch;
+
+    const server = app.listen(0);
+    try {
+      const { port } = server.address() as AddressInfo;
+
+      await new Promise<void>((resolve, reject) => {
+        const req = http.get(
+          {
+            port,
+            path: "/api/operator/export?uploads=1",
+            headers: { Cookie: operatorCookie() },
+          },
+          (res) => {
+            expect(res.statusCode).toBe(200);
+            res.once("data", () => {
+              // The copy is there while the download runs...
+              expect(leftovers(scratch)).toHaveLength(1);
+              req.destroy();
+              resolve();
+            });
+          }
+        );
+        req.on("error", (error) => {
+          if ((error as { code?: string }).code !== "ECONNRESET") reject(error);
+        });
+      });
+
+      // ...and gone soon after it was cancelled.
+      const deadline = Date.now() + 5000;
+      while (leftovers(scratch).length > 0 && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      expect(leftovers(scratch)).toEqual([]);
+    } finally {
+      if (previous === undefined) delete process.env["TMPDIR"];
+      else process.env["TMPDIR"] = previous;
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 });

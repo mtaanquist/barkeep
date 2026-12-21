@@ -2,6 +2,7 @@ import React from "react";
 import { useApp } from "../hooks/useApp";
 import type { Bar } from "../types";
 import { useTranslation } from "../utils/translations";
+import { ApiError } from "../utils/api";
 
 interface BarCreatorProps {
   onBack: () => void;
@@ -26,7 +27,7 @@ const BarCreator: React.FC<BarCreatorProps> = ({ onBack, onSuccess }) => {
 
   const handleCreateBar = async () => {
     if (!barForm.name || !barForm.bartenderPassword || !barForm.guestPassword) {
-      setError("All fields are required");
+      setError(t("errorAllFieldsRequired"));
       return;
     }
 
@@ -50,7 +51,13 @@ const BarCreator: React.FC<BarCreatorProps> = ({ onBack, onSuccess }) => {
 
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create bar");
+      setError(
+        err instanceof ApiError && err.code === "bar_name_taken"
+          ? t("errorBarNameTaken")
+          : err instanceof Error
+            ? err.message
+            : t("errorGeneric")
+      );
     } finally {
       setLoading(false);
     }

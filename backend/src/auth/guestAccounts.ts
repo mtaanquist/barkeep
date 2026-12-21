@@ -15,11 +15,15 @@ import {
 
 /** The shortest a claimed-name password may be. Light, for a party app. */
 export const GUEST_PASSWORD_MIN = 4;
+/** So the page can say it in the bar's language. */
+export const PASSWORD_TOO_SHORT = "password_too_short";
 
 // Tags the pages branch on, so they never have to read our English messages.
 // A claimed name and a wrong password are both a 401; these tell them apart.
 export const NAME_CLAIMED = "name_claimed";
 export const PASSWORD_INCORRECT = "password_incorrect";
+/** A regular can't be renamed while a drink of theirs is still in the queue. */
+export const HAS_OPEN_ORDERS = "has_open_orders";
 
 /** What a resolved sign-in carries into the session cookie. */
 export interface ResolvedGuest {
@@ -77,7 +81,8 @@ export async function resolveGuest(
   if (pw) {
     if (pw.length < GUEST_PASSWORD_MIN) {
       throw HttpError.badRequest(
-        `Password must be at least ${GUEST_PASSWORD_MIN} characters long`
+        `Password must be at least ${GUEST_PASSWORD_MIN} characters long`,
+        PASSWORD_TOO_SHORT
       );
     }
 
@@ -122,7 +127,8 @@ export async function claimGuestName(
   const pw = password.trim();
   if (pw.length < GUEST_PASSWORD_MIN) {
     throw HttpError.badRequest(
-      `Password must be at least ${GUEST_PASSWORD_MIN} characters long`
+      `Password must be at least ${GUEST_PASSWORD_MIN} characters long`,
+      PASSWORD_TOO_SHORT
     );
   }
 
@@ -160,7 +166,8 @@ export async function changeGuestPassword(
 
   if (newPassword.length < GUEST_PASSWORD_MIN) {
     throw HttpError.badRequest(
-      `Password must be at least ${GUEST_PASSWORD_MIN} characters long`
+      `Password must be at least ${GUEST_PASSWORD_MIN} characters long`,
+      PASSWORD_TOO_SHORT
     );
   }
 
@@ -212,6 +219,24 @@ export function renameRegular(
   }
 
   const oldName = account.name;
+
+  // Their open page knows them by the old name, so a drink still in the queue
+  // would never reach them. Wait until it has been served.
+  const open = one<{ n: number }>(
+    db,
+    `SELECT COUNT(*) AS n FROM orders
+     WHERE bar_id = ? AND customer_name = ? COLLATE NOCASE
+       AND status IN ('new', 'accepted', 'ready')`,
+    barId,
+    oldName
+  );
+  if (open && open.n > 0) {
+    throw new HttpError(
+      409,
+      "They have a drink on the way. Rename them once it has been served.",
+      HAS_OPEN_ORDERS
+    );
+  }
 
   db.transaction(() => {
     run(db, "UPDATE guest_accounts SET name = ? WHERE id = ?", trimmed, account.id);
@@ -273,7 +298,8 @@ export async function setRegularPassword(
   const trimmed = newPassword.trim();
   if (trimmed.length < GUEST_PASSWORD_MIN) {
     throw HttpError.badRequest(
-      `Password must be at least ${GUEST_PASSWORD_MIN} characters long`
+      `Password must be at least ${GUEST_PASSWORD_MIN} characters long`,
+      PASSWORD_TOO_SHORT
     );
   }
 

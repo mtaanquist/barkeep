@@ -142,17 +142,14 @@ const IngredientsTab: React.FC = () => {
   }, [fetchIngredients]);
 
   /** Runs something against the server and puts the list right afterwards. */
-  const change = async (
-    work: () => Promise<unknown>,
-    whenItGoesWrong: string
-  ) => {
+  const change = async (work: () => Promise<unknown>) => {
     setLoading(true);
     try {
       await work();
       await fetchIngredients();
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : whenItGoesWrong);
+      setError(err instanceof Error ? err.message : t("errorGeneric"));
       return false;
     } finally {
       setLoading(false);
@@ -164,51 +161,43 @@ const IngredientsTab: React.FC = () => {
     const name = adding.trim();
     if (!name) return;
 
-    const added = await change(
-      () =>
-        apiCall("/ingredients", {
-          method: "POST",
-          body: JSON.stringify({ barId, name }),
-        }),
-      "Failed to add ingredient"
+    const added = await change(() =>
+      apiCall("/ingredients", {
+        method: "POST",
+        body: JSON.stringify({ barId, name }),
+      }),
     );
 
     if (added) setAdding("");
   };
 
   const handleRename = async (ingredient: IngredientWithUse, name: string) => {
-    const renamed = await change(
-      () =>
-        apiCall(`/ingredients/${ingredient.id}`, {
-          method: "PUT",
-          body: JSON.stringify({ barId, name }),
-        }),
-      "Failed to rename ingredient"
+    const renamed = await change(() =>
+      apiCall(`/ingredients/${ingredient.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ barId, name }),
+      }),
     );
 
     if (renamed) setRenaming(null);
   };
 
   const toggleStock = (ingredient: IngredientWithUse) =>
-    change(
-      () =>
-        apiCall(`/ingredients/${ingredient.id}/stock`, {
-          method: "PATCH",
-          body: JSON.stringify({ barId }),
-        }),
-      "Failed to toggle stock"
+    change(() =>
+      apiCall(`/ingredients/${ingredient.id}/stock`, {
+        method: "PATCH",
+        body: JSON.stringify({ barId }),
+      }),
     );
 
   const handleDelete = (ingredient: IngredientWithUse) => {
     if (!confirm(t("confirmDeleteIngredient"))) return;
 
-    return change(
-      () =>
-        apiCall(`/ingredients/${ingredient.id}`, {
-          method: "DELETE",
-          body: JSON.stringify({ barId }),
-        }),
-      "Failed to delete ingredient"
+    return change(() =>
+      apiCall(`/ingredients/${ingredient.id}`, {
+        method: "DELETE",
+        body: JSON.stringify({ barId }),
+      }),
     );
   };
 

@@ -3,7 +3,16 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import App from "../src/App";
-import { aBar, aDrink, fakeApi, FakeEventSource, signIn } from "./helpers";
+import { translations } from "../src/utils/translations";
+import ChangePasswordModal from "../src/components/customer/ChangePasswordModal";
+import {
+  aBar,
+  aDrink,
+  fakeApi,
+  FakeEventSource,
+  signIn,
+  withApp,
+} from "./helpers";
 
 const LANGUAGE_KEY = "homeBarSystem_language";
 
@@ -90,5 +99,49 @@ describe("what a guest is told when something goes wrong", () => {
     expect(
       await screen.findByText(/Noget gik galt\. Din bestilling blev ikke lagt/)
     ).toBeInTheDocument();
+  });
+});
+
+// These screens skipped the translations, so a Danish bar showed English.
+describe("Danish all the way through", () => {
+  it("says the landing page and the sign-in in Danish", async () => {
+    serve(aBar({ language: "en" }));
+    render(<App />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Dansk" }));
+    expect(await screen.findByText("Kom i gang")).toBeTruthy();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: /The Spotted Cow/ })
+    );
+    expect(await screen.findByText("Log ind på The Spotted Cow")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Skift bar/ })).toBeTruthy();
+
+    // The eye next to the password had nothing for a screen reader to say.
+    await userEvent.click(screen.getByRole("button", { name: "Gæst login" }));
+    const eye = screen.getByRole("button", { name: "Vis adgangskode" });
+    await userEvent.click(eye);
+    expect(
+      screen.getByRole("button", { name: "Skjul adgangskode" })
+    ).toBeTruthy();
+  });
+
+  // A three-letter password got the server's English back in a Danish bar.
+  it("says a new password is too short before sending it", async () => {
+    const bar = aBar({ language: "da" });
+    signIn({ bar });
+    const api = serve(bar);
+
+    render(<ChangePasswordModal onClose={() => {}} />, { wrapper: withApp });
+
+    await userEvent.type(screen.getByPlaceholderText("Nuværende adgangskode"), "gammel");
+    await userEvent.type(screen.getByPlaceholderText("Ny adgangskode"), "abc");
+    await userEvent.type(screen.getByPlaceholderText(translations.da.repeatNewPassword), "abc");
+    await userEvent.click(screen.getByRole("button", { name: "Skift adgangskode" }));
+
+    expect(
+      await screen.findByText("Adgangskoden skal være på mindst 4 tegn")
+    ).toBeTruthy();
+    expect(api.calls.some((call) => call.method === "PUT")).toBe(false);
   });
 });

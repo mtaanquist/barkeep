@@ -1,5 +1,4 @@
 import express, { type Express } from "express";
-import cors from "cors";
 import helmet from "helmet";
 import { createHash } from "node:crypto";
 import path from "path";
@@ -8,7 +7,6 @@ import fs from "fs";
 import {
   UPLOADS_DIR,
   FRONTEND_DIR,
-  CORS_ORIGIN,
   PUBLIC_URL,
   TRUST_PROXY,
   NODE_ENV,
@@ -26,6 +24,7 @@ import {
   operatorLoginsOverall,
 } from "./rateLimit.js";
 import { createRealtime } from "./realtime.js";
+import { servePhotos } from "./uploads.js";
 import type { Db } from "./db/queries.js";
 
 import createBarRoutes from "./routes/bars.js";
@@ -40,7 +39,6 @@ export interface AppOptions {
   db: Db;
   uploadsDir?: string;
   frontendDir?: string;
-  corsOrigin?: string | undefined;
   publicUrl?: string;
   trustProxy?: TrustProxy;
   requestLogging?: boolean;
@@ -108,7 +106,6 @@ export function createApp({
   db,
   uploadsDir = UPLOADS_DIR,
   frontendDir = FRONTEND_DIR,
-  corsOrigin = CORS_ORIGIN,
   publicUrl = PUBLIC_URL,
   trustProxy = TRUST_PROXY,
   requestLogging = NODE_ENV !== "test",
@@ -126,10 +123,6 @@ export function createApp({
   // proxy sits in front.
   app.set("trust proxy", trustProxy);
 
-  if (corsOrigin) {
-    app.use(cors({ origin: corsOrigin, credentials: true }));
-  }
-
   // Photos come through multer, not here, so a request body is only ever small
   // fields. 1mb is plenty and caps how much an unsigned caller can make us hold.
   app.use(express.json({ limit: "1mb" }));
@@ -145,19 +138,8 @@ export function createApp({
     });
   }
 
-  // Drink photos, served from the same address as everything else so the
-  // stored /uploads/... paths just work.
-  fs.mkdirSync(uploadsDir, { recursive: true });
-  app.use(
-    "/uploads",
-    express.static(uploadsDir, {
-      maxAge: "7d",
-      fallthrough: false,
-      // Serve the file as exactly the type its extension says, so a browser
-      // won't sniff a stored file into something it can run.
-      setHeaders: (res) => res.setHeader("X-Content-Type-Options", "nosniff"),
-    })
-  );
+  // Drink photos, from the same address as everything else.
+  app.use("/uploads", servePhotos(uploadsDir));
 
   app.get(
     "/api/health",
@@ -187,6 +169,18 @@ export function createApp({
   const realtime = createRealtime();
   app.locals["realtime"] = realtime;
   app.get("/api/events", (req, res) => realtime.subscribe(req, res));
+
+  // Many changes can sign someone out (a new code, a new QR link, a rename, a
+  // retired bar), so after any change, check the open connections once more
+  // rather than relying on each of those places to remember to.
+  app.use("/api", (req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      res.on("finish", () => {
+        if (res.statusCode < 400) realtime.dropSignedOut(db);
+      });
+    }
+    next();
+  });
 
   // Throttle wrong passwords on the sign-in routes, before the routes run.
   if (rateLimit) {

@@ -76,14 +76,21 @@ const CustomerInterface: React.FC = () => {
     return () => clearTimeout(timer);
   }, [currentBar?.last_orders_at, closed]);
 
-  const currentOrder = orders.find(
+  // The bar sets how many drinks a guest can have on the way at once.
+  const inProgress = orders.filter(
     (order) =>
       order.customer_name === customerName && IN_PROGRESS.includes(order.status)
   );
+  const limit = currentBar?.max_active_orders ?? 1;
+  const atLimit = inProgress.length >= limit;
+  const limitText =
+    limit === 1
+      ? t("oneOrderLimit")
+      : t("orderLimit").replace("{n}", String(limit));
 
   const placeOrder = async (drink: Drink) => {
-    if (currentOrder) {
-      alert(t("oneOrderLimit"));
+    if (atLimit) {
+      alert(limitText);
       return false;
     }
 
@@ -167,14 +174,15 @@ const CustomerInterface: React.FC = () => {
   };
 
   const canSurprise =
-    menu.available.length > 0 && !currentOrder && !closed && !loading;
+    menu.available.length > 0 && !atLimit && !closed && !loading;
 
   // The same handful of props go to every section of the menu.
   const cardActions = {
     onViewRecipe: setViewingRecipe,
     onOrder: setPendingDrink,
     onToggleFavourite: toggleFavourite,
-    disabled: !!currentOrder || closed || loading,
+    disabled: atLimit || closed || loading,
+    disabledText: closed ? t("orderingClosed") : limitText,
     loading,
     t,
   };
@@ -234,7 +242,8 @@ const CustomerInterface: React.FC = () => {
           orders={orders}
           drinks={drinks}
           customerName={customerName}
-          currentOrder={currentOrder}
+          inProgress={inProgress.length}
+          atLimit={atLimit}
           loading={loading}
           dialogOnTop={!!pendingDrink}
           t={t}
@@ -268,7 +277,7 @@ const CustomerInterface: React.FC = () => {
           onTryAnother={pickRandom}
           onCancel={() => setRandomDrink(null)}
           loading={loading}
-          hasOrderInProgress={!!currentOrder}
+          hasOrderInProgress={atLimit}
           t={t}
         />
       )}

@@ -141,6 +141,7 @@ export interface TranslationMap {
   regularSince: string;
   rename: string;
   nameTaken: string;
+  renameWaitForDrink: string;
   guestRenamed: string;
   setGuestPassword: string;
   setGuestPasswordHelp: string;
@@ -257,6 +258,46 @@ export interface TranslationMap {
 
   // Status messages
   oneOrderLimit: string;
+  /** {n} is the bar's limit, always more than one. */
+  orderLimit: string;
+  reorderWhenOneCollected: string;
+  /** On the Order button once the bar has stopped taking orders. */
+  orderingClosed: string;
+  // Sign-in, reports, the drink form and errors that used to be English only.
+  createYourBar: string;
+  getStarted: string;
+  setUpYourBar: string;
+  chooseLoginType: string;
+  chooseOrCreateBar: string;
+  loginTo: string;
+  barLogin: string;
+  changeBar: string;
+  back: string;
+  showPassword: string;
+  hidePassword: string;
+  errorBarMissing: string;
+  errorAllFieldsRequired: string;
+  errorLoginFailed: string;
+  errorPasswordTooShort: string;
+  errorGeneric: string;
+  errorTooManyAttempts: string;
+  topDrink: string;
+  peakHour: string;
+  noneYet: string;
+  noOrderData: string;
+  noPeakHourData: string;
+  todaysPerformance: string;
+  ordersPlaced: string;
+  ordersCompleted: string;
+  completionRate: string;
+  allTimeStats: string;
+  averagePerDay: string;
+  mostPopularDrink: string;
+  errorTitleRequired: string;
+  errorRecipeRequired: string;
+  errorImageTooBig: string;
+  errorNotAnImage: string;
+  errorUploadFailed: string;
   orderPlaced: string;
   loading: string;
   error: string;
@@ -306,6 +347,7 @@ export interface TranslationMap {
   errorOrderLimit: string;
   errorNotSignedIn: string;
   errorBarNotFound: string;
+  errorBarNameTaken: string;
   errorDrinkNotFound: string;
   errorNameTooShort: string;
   errorNoAccount: string;
@@ -314,6 +356,7 @@ export interface TranslationMap {
   errorEnterName: string;
   errorBadQrCode: string;
   errorPasswordRequired: string;
+  signedOutNotice: string;
   errorNameRequired: string;
   errorOrderFailed: string;
   errorFavouriteFailed: string;
@@ -507,6 +550,8 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     regularSince: "Regular since",
     rename: "Rename",
     nameTaken: "That name is already taken.",
+    renameWaitForDrink:
+      "They have a drink on the way. Rename them once it has been served.",
     guestRenamed: "Renamed.",
     setGuestPassword: "Set password",
     setGuestPasswordHelp:
@@ -660,12 +705,52 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
 
     // Status messages
     oneOrderLimit: "You can only have one active order at a time",
+    orderLimit: "You can have {n} orders in progress at a time",
+    reorderWhenOneCollected:
+      "You can order again once one of your drinks has been picked up.",
+    orderingClosed: "Closed",
     orderPlaced: "Order placed successfully!",
     loading: "Loading...",
     error: "Error",
     retry: "Retry",
     logout: "Logout",
     settings: "Settings",
+    createYourBar: "Create your bar",
+    getStarted: "Get started",
+    setUpYourBar: "Set up your bar",
+    chooseLoginType: "Choose how to log in",
+    chooseOrCreateBar: "Choose a bar or create a new one",
+    loginTo: "Log in to {bar}",
+    barLogin: "Log in to a bar",
+    changeBar: "Change bar",
+    back: "Back",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    errorBarMissing:
+      "Something went wrong picking the bar. Please go back and choose it again.",
+    errorAllFieldsRequired: "All fields are required",
+    errorLoginFailed: "Could not log in. Please try again.",
+    errorPasswordTooShort: "The password must be at least 4 characters long",
+    errorGeneric: "Something went wrong. Please try again.",
+    errorTooManyAttempts:
+      "Too many attempts. Please wait a few minutes and try again.",
+    topDrink: "Top drink",
+    peakHour: "Busiest hour",
+    noneYet: "None yet",
+    noOrderData: "No orders yet",
+    noPeakHourData: "No busy hours yet",
+    todaysPerformance: "Today",
+    ordersPlaced: "Orders placed",
+    ordersCompleted: "Orders served",
+    completionRate: "Share served",
+    allTimeStats: "All time",
+    averagePerDay: "Orders per day on average, last {n} days",
+    mostPopularDrink: "Most popular drink",
+    errorTitleRequired: "The drink needs a name",
+    errorRecipeRequired: "The drink needs a recipe",
+    errorImageTooBig: "The photo must be smaller than 5 MB",
+    errorNotAnImage: "Only photos can be uploaded",
+    errorUploadFailed: "Could not upload the photo. Please try again.",
     connectionLostTitle: "Connection lost",
     connectionLostBody:
       "You may not see new orders until this comes back. It usually sorts itself out in a moment.",
@@ -710,6 +795,7 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
       "You already have as many drinks on the go as this bar allows",
     errorNotSignedIn: "Please sign in",
     errorBarNotFound: "The bar was not found",
+    errorBarNameTaken: "There is already a bar with this name",
     errorDrinkNotFound: "That drink was not found",
     errorNameTooShort: "Your name must be at least 2 characters",
     errorNoAccount: "No account for that name",
@@ -719,6 +805,7 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     errorEnterName: "Please enter your name (at least 2 characters)",
     errorBadQrCode: "That QR code is not valid",
     errorPasswordRequired: "A password is needed",
+    signedOutNotice: "You have been signed out. Please sign in again.",
     errorNameRequired: "A name is needed to order",
     errorOrderFailed:
       "Something went wrong. Your order was not placed",
@@ -844,7 +931,7 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     bartenderLogin: "Bartender login",
     guestLogin: "Gæst login",
     createBar: "Opret ny bar",
-    barName: "Bar navn",
+    barName: "Barens navn",
     bartenderPassword: "Bartender adgangskode",
     guestPassword: "Gæst adgangskode",
     language: "Sprog",
@@ -881,6 +968,8 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     regularSince: "Fast gæst siden",
     rename: "Omdøb",
     nameTaken: "Det navn er allerede taget.",
+    renameWaitForDrink:
+      "De har en drink på vej. Omdøb dem, når den er serveret.",
     guestRenamed: "Omdøbt.",
     setGuestPassword: "Vælg adgangskode",
     setGuestPasswordHelp:
@@ -1034,6 +1123,10 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
 
     // Status messages
     oneOrderLimit: "Du kan kun have én aktiv bestilling ad gangen",
+    orderLimit: "Du kan have {n} bestillinger i gang ad gangen",
+    reorderWhenOneCollected:
+      "Du kan bestille igen, når en af dine drinks er hentet.",
+    orderingClosed: "Lukket",
     orderPlaced: "Bestilling afgivet!",
     loading: "Indlæser...",
     error: "Fejl",
@@ -1045,6 +1138,42 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
       "Du ser måske ikke nye bestillinger, før forbindelsen er tilbage. Det plejer at løse sig af sig selv.",
     connectionLostRetry: "Prøv igen nu",
     connectionLostDismiss: "Fortsæt alligevel",
+    createYourBar: "Opret din bar",
+    getStarted: "Kom i gang",
+    setUpYourBar: "Sæt din bar op",
+    chooseLoginType: "Vælg hvordan du logger ind",
+    chooseOrCreateBar: "Vælg en bar, eller opret en ny",
+    loginTo: "Log ind på {bar}",
+    barLogin: "Log ind på en bar",
+    changeBar: "Skift bar",
+    back: "Tilbage",
+    showPassword: "Vis adgangskode",
+    hidePassword: "Skjul adgangskode",
+    errorBarMissing:
+      "Noget gik galt med valget af bar. Gå tilbage, og vælg den igen.",
+    errorAllFieldsRequired: "Alle felter skal udfyldes",
+    errorLoginFailed: "Kunne ikke logge ind. Prøv igen.",
+    errorPasswordTooShort: "Adgangskoden skal være på mindst 4 tegn",
+    errorGeneric: "Noget gik galt. Prøv igen.",
+    errorTooManyAttempts:
+      "For mange forsøg. Vent et par minutter, og prøv igen.",
+    topDrink: "Mest bestilte drink",
+    peakHour: "Travleste time",
+    noneYet: "Ingen endnu",
+    noOrderData: "Ingen bestillinger endnu",
+    noPeakHourData: "Ingen travle timer endnu",
+    todaysPerformance: "I dag",
+    ordersPlaced: "Afgivne bestillinger",
+    ordersCompleted: "Serverede bestillinger",
+    completionRate: "Andel serveret",
+    allTimeStats: "Alt i alt",
+    averagePerDay: "Bestillinger pr. dag i snit, seneste {n} dage",
+    mostPopularDrink: "Mest populære drink",
+    errorTitleRequired: "Drinken skal have et navn",
+    errorRecipeRequired: "Drinken skal have en opskrift",
+    errorImageTooBig: "Billedet skal være mindre end 5 MB",
+    errorNotAnImage: "Der kan kun uploades billeder",
+    errorUploadFailed: "Billedet kunne ikke uploades. Prøv igen.",
     operatorTitle: "Operatør",
     operatorIntro: "Alle barer på denne server.",
     operatorPasswordPlaceholder: "Operatøradgangskode",
@@ -1084,6 +1213,7 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
       "Du har allerede det antal af drinks bestilt som du må",
     errorNotSignedIn: "Log ind",
     errorBarNotFound: "Baren blev ikke fundet",
+    errorBarNameTaken: "Der findes allerede en bar med det navn",
     errorDrinkNotFound: "Drink blev ikke fundet",
     errorNameTooShort: "Dit navn skal være mindst 2 tegn",
     errorNoAccount: "Ingen konto fundet for navnet",
@@ -1093,6 +1223,7 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     errorEnterName: "Indtast venligst dit navn (mindst 2 tegn)",
     errorBadQrCode: "Ugyldig QR-kode",
     errorPasswordRequired: "Adgangskode er påkrævet",
+    signedOutNotice: "Du er blevet logget ud. Log ind igen.",
     errorNameRequired: "Navn er påkrævet for gæster",
     errorOrderFailed: "Noget gik galt. Din bestilling blev ikke lagt",
     errorFavouriteFailed:

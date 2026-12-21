@@ -22,6 +22,8 @@ export interface BarRow extends Bar {
   /** Sign-ins made before these moments (in ms) no longer count. */
   bartender_sessions_from: number | null;
   guest_sessions_from: number | null;
+  /** When the switch to stop taking orders was turned on (in ms). */
+  orders_closed_at: number | null;
 }
 
 /**
@@ -46,8 +48,10 @@ export function publicBar(bar: BarRow): Bar {
     guest_token,
     bartender_sessions_from,
     guest_sessions_from,
+    orders_closed_at,
     ...rest
   } = bar;
+  void orders_closed_at;
   void bartender_sessions_from;
   void guest_sessions_from;
   void bartender_password_hash;
@@ -97,6 +101,29 @@ export function findBar(db: Db, barId: number): BarRow {
   );
   if (!bar) throw HttpError.notFound("Bar not found", "bar_not_found");
   return bar;
+}
+
+export const BAR_NAME_TAKEN = "bar_name_taken";
+
+/**
+ * Runs a write that may give a bar its name, and turns a clash with another
+ * live bar into a proper reply. The database has the final say, so two
+ * requests at the same moment can't both get the name.
+ */
+export function withUniqueBarName<T>(
+  write: () => T,
+  message = "A bar with this name already exists"
+): T {
+  try {
+    return write();
+  } catch (error) {
+    const clash =
+      error instanceof Error &&
+      (error as { code?: string }).code === "SQLITE_CONSTRAINT_UNIQUE" &&
+      error.message.includes("bars.name");
+    if (clash) throw HttpError.conflict(message, BAR_NAME_TAKEN);
+    throw error;
+  }
 }
 
 /**

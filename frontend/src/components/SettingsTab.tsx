@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useApp } from "../hooks/useApp";
 import type { Bar, Language } from "../types";
 import { useTranslation } from "../utils/translations";
@@ -24,24 +24,89 @@ const SettingsTab: React.FC = () => {
 
   const t = useTranslation(language);
 
-  const [form, setForm] = useState({
-    name: currentBar?.name ?? "",
-    language: (currentBar?.language ?? "en") as Language,
-    skipApproval: currentBar?.skip_approval === 1,
-    ordersClosed: currentBar?.orders_closed === 1,
-    lastOrdersAt: timeOfDay(currentBar?.last_orders_at ?? null),
-    maxActiveOrders: currentBar?.max_active_orders ?? 1,
+  // What the bar is set to now. The form shows this plus whatever has been
+  // typed, so a change saved from another screen shows up here too.
+  const stored = useMemo(
+    () => ({
+      name: currentBar?.name ?? "",
+      language: (currentBar?.language ?? "en") as Language,
+      skipApproval: currentBar?.skip_approval === 1,
+      ordersClosed: currentBar?.orders_closed === 1,
+      lastOrdersAt: timeOfDay(currentBar?.last_orders_at ?? null),
+      maxActiveOrders: currentBar?.max_active_orders ?? 1,
+    }),
+    [currentBar]
+  );
+
+  type Edits = Partial<
+    typeof stored & {
+      newGuestPassword: string;
+      newBartenderPassword: string;
+      currentBartenderPassword: string;
+    }
+  >;
+  const [edits, setEdits] = useState<Edits>({});
+  const form = {
     newGuestPassword: "",
     newBartenderPassword: "",
     currentBartenderPassword: "",
-  });
+    ...stored,
+    ...edits,
+  };
+
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [linkRotated, setLinkRotated] = useState(false);
 
-  const update = (patch: Partial<typeof form>) => {
-    setForm((prev) => ({ ...prev, ...patch }));
+  // The copy held since sign-in may be old, so ask for the bar as it is now.
+  const barId = currentBar?.id;
+  useEffect(() => {
+    if (!barId) return;
+    let cancelled = false;
+    apiCall<Bar>(`/bars/${barId}`)
+      .then((bar) => {
+        if (!cancelled) setCurrentBar(bar);
+      })
+      .catch(() => {
+        // Keep showing what we have.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [barId, apiCall, setCurrentBar]);
+
+  const update = (patch: Edits) => {
+    setEdits((prev) => ({ ...prev, ...patch }));
     setSaved(false);
+  };
+
+  /** Only what was actually changed, so saving never undoes someone else. */
+  const changes = () => {
+    const changed = <K extends keyof typeof stored>(key: K) =>
+      edits[key] !== undefined && edits[key] !== stored[key];
+    const body: Record<string, unknown> = {};
+
+    if (changed("name")) body.name = form.name.trim();
+    if (changed("language")) body.language = form.language;
+    if (changed("skipApproval")) body.skipApproval = form.skipApproval;
+    if (changed("ordersClosed")) body.ordersClosed = form.ordersClosed;
+    // A clock face means the next time it reads that, which after ten in the
+    // evening is tomorrow morning. Sent only when changed, or saving after
+    // last orders would push it on a day and reopen the bar.
+    if (changed("lastOrdersAt"))
+      body.lastOrdersAt = form.lastOrdersAt
+        ? nextTimeOfDay(form.lastOrdersAt).toISOString()
+        : null;
+    if (changed("maxActiveOrders"))
+      body.maxActiveOrders = form.maxActiveOrders;
+    // Left out entirely when blank, so a code is never cleared by saving
+    // something else on the page.
+    if (form.newGuestPassword) body.newGuestPassword = form.newGuestPassword;
+    if (form.newBartenderPassword) {
+      body.newBartenderPassword = form.newBartenderPassword;
+      body.currentBartenderPassword = form.currentBartenderPassword;
+    }
+    return body;
   };
 
   // Everyone still holding the old QR code is out, so it asks first.
@@ -55,7 +120,7 @@ const SettingsTab: React.FC = () => {
       });
       setLinkRotated(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to make a link");
+      setError(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
       setSaving(false);
     }
@@ -65,44 +130,24 @@ const SettingsTab: React.FC = () => {
     e.preventDefault();
     if (!currentBar) return;
 
+    const body = changes();
+    // Nothing to send; the server would only say so.
+    if (Object.keys(body).length === 0) {
+      setSaved(true);
+      return;
+    }
+
     setSaving(true);
     setLoading(true);
 
     try {
       const bar = await apiCall<Bar>(`/bars/${currentBar.id}`, {
         method: "PUT",
-        body: JSON.stringify({
-          name: form.name.trim(),
-          language: form.language,
-          skipApproval: form.skipApproval,
-          ordersClosed: form.ordersClosed,
-          // A clock face means the next time it reads that, which after
-          // ten in the evening is tomorrow morning.
-          lastOrdersAt: form.lastOrdersAt
-            ? nextTimeOfDay(form.lastOrdersAt).toISOString()
-            : null,
-          maxActiveOrders: form.maxActiveOrders,
-          // Left out entirely when blank, so a code is never cleared by
-          // saving something else on the page.
-          ...(form.newGuestPassword
-            ? { newGuestPassword: form.newGuestPassword }
-            : {}),
-          ...(form.newBartenderPassword
-            ? {
-                newBartenderPassword: form.newBartenderPassword,
-                currentBartenderPassword: form.currentBartenderPassword,
-              }
-            : {}),
-        }),
+        body: JSON.stringify(body),
       });
 
       setCurrentBar(bar);
-      setForm((prev) => ({
-        ...prev,
-        newGuestPassword: "",
-        newBartenderPassword: "",
-        currentBartenderPassword: "",
-      }));
+      setEdits({});
       // The app reads in whatever the bar is set to, so this takes effect
       // on the screen you are looking at.
       setLanguage(bar.language);
@@ -111,9 +156,11 @@ const SettingsTab: React.FC = () => {
       setError(
         err instanceof ApiError && err.code === "password_incorrect"
           ? t("errorWrongPassword")
-          : err instanceof Error
-            ? err.message
-            : "Failed to save settings"
+          : err instanceof ApiError && err.code === "bar_name_taken"
+            ? t("errorBarNameTaken")
+            : err instanceof Error
+              ? err.message
+              : t("errorGeneric")
       );
     } finally {
       setSaving(false);

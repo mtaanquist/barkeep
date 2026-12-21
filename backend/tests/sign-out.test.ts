@@ -24,7 +24,7 @@ describe("signing people out before their cookie runs out", () => {
   beforeEach(() => {
     ({ app, db } = makeTestApp());
     ({ barId } = seedBar(db));
-    app.locals.realtime = { broadcast: () => {} };
+    app.locals.realtime = { broadcast: () => {}, announce: () => {} };
     db.prepare(
       "UPDATE bars SET bartender_password_hash = ?, guest_password_hash = ? WHERE id = ?"
     ).run(bcrypt.hashSync("shaker", 4), bcrypt.hashSync("gin1", 4), barId);

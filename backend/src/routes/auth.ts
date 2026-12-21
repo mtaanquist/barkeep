@@ -23,7 +23,10 @@ import {
   claimGuestName,
   resolveGuest,
 } from "../auth/guestAccounts.js";
+import { closedAtEarlierParty } from "../orders/closing.js";
+import { liveUpdates } from "../realtime.js";
 import {
+  buildUpdate,
   findBar,
   publicBar,
   run,
@@ -79,13 +82,18 @@ export default function createAuthRoutes(db: Db): Router {
 
       // The bartender arriving is the bar opening. Last night's closing —
       // whether it was the switch or the time — is cleared, so nobody has
-      // to remember to undo it before the next party.
-      if (bar.orders_closed === 1 || bar.last_orders_at) {
-        run(
-          db,
-          "UPDATE bars SET orders_closed = 0, last_orders_at = NULL WHERE id = ?",
-          bar.id
-        );
+      // to remember to undo it before the next party. Tonight's is kept, so
+      // a second tablet signing in doesn't reopen the bar.
+      const { clearSwitch, clearLastOrders } = closedAtEarlierParty(bar);
+      if (clearSwitch || clearLastOrders) {
+        const { clause, values } = buildUpdate({
+          orders_closed: clearSwitch ? 0 : undefined,
+          orders_closed_at: clearSwitch ? null : undefined,
+          last_orders_at: clearLastOrders ? null : undefined,
+        });
+        run(db, `UPDATE bars SET ${clause} WHERE id = ?`, ...values, bar.id);
+        // Guests' open pages still think the bar is closed.
+        liveUpdates(req)?.announce(bar.id, { type: "bar_changed" });
         return res.json(signedInAs(findBar(db, bar.id), "bartender"));
       }
 
@@ -131,7 +139,7 @@ export default function createAuthRoutes(db: Db): Router {
     "/me",
     route((_req, res) => {
       const session = currentSession(res);
-      if (!session) throw HttpError.unauthorized("Not signed in");
+      if (!session) throw HttpError.unauthorized("Not signed in", "not_signed_in");
 
       const bar = findBar(db, session.barId);
       const reply = signedInAs(bar, session.role, session.authenticated === true);

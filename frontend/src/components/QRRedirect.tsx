@@ -126,7 +126,7 @@ const QRRedirect: React.FC = () => {
       navigate("/customer");
     } catch (err) {
       // A claimed name reveals the password field; anything else is a message.
-      setError(claim.classify(err, "Failed to login"));
+      setError(claim.classify(err, "errorLoginFailed"));
     } finally {
       setIsLoggingIn(false);
     }

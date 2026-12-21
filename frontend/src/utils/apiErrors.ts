@@ -8,10 +8,12 @@ const SAYS: Partial<Record<string, TranslationKeys>> = {
   order_limit_reached: "errorOrderLimit",
   not_signed_in: "errorNotSignedIn",
   bar_not_found: "errorBarNotFound",
+  bar_name_taken: "errorBarNameTaken",
   drink_not_found: "errorDrinkNotFound",
   name_too_short: "errorNameTooShort",
   no_account_for_name: "errorNoAccount",
   password_incorrect: "errorWrongPassword",
+  password_too_short: "errorPasswordTooShort",
 };
 
 /**
@@ -30,6 +32,9 @@ export function saidPlainly(
 ): string {
   const said = err instanceof ApiError && err.code ? SAYS[err.code] : undefined;
   if (said) return t(said);
+  // Sign-in attempts are rate limited, and the wait is worth knowing about.
+  if (err instanceof ApiError && err.status === 429)
+    return t("errorTooManyAttempts");
 
   console.error("Not something we have wording for:", err);
   return t(fallback);
