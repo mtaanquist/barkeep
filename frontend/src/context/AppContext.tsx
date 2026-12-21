@@ -7,7 +7,8 @@ import React, {
 } from "react";
 
 import { AppContext, type AppContextType } from "../hooks/useApp";
-import { apiCall } from "../utils/api";
+import { apiCall, whenSignedOut } from "../utils/api";
+import { translations } from "../utils/translations";
 import { clearStoredState, useStoredState } from "../hooks/useStoredState";
 
 import type {
@@ -144,6 +145,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     setCustomerName,
     setAuthenticated,
   ]);
+
+  // A sign-in can end with the page still open: it runs out, or a new code or
+  // QR link withdraws it. Go back to the start and say why, rather than leave
+  // every button failing with "Please sign in".
+  const latest = useRef({ userType, language });
+  latest.current = { userType, language };
+  useEffect(
+    () =>
+      whenSignedOut(() => {
+        const { userType: was, language: lang } = latest.current;
+        if (!was) return;
+        clearAllData();
+        setError(translations[lang].signedOutNotice);
+      }),
+    [clearAllData]
+  );
 
   const value: AppContextType = {
     // App state

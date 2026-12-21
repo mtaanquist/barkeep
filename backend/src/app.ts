@@ -170,6 +170,18 @@ export function createApp({
   app.locals["realtime"] = realtime;
   app.get("/api/events", (req, res) => realtime.subscribe(req, res));
 
+  // Many changes can sign someone out (a new code, a new QR link, a rename, a
+  // retired bar), so after any change, check the open connections once more
+  // rather than relying on each of those places to remember to.
+  app.use("/api", (req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      res.on("finish", () => {
+        if (res.statusCode < 400) realtime.dropSignedOut(db);
+      });
+    }
+    next();
+  });
+
   // Throttle wrong passwords on the sign-in routes, before the routes run.
   if (rateLimit) {
     const admin = adminLoginLimiter();

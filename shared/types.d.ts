@@ -280,4 +280,5 @@ export type ApiErrorCode =
   | "no_account_for_name"
   | "password_incorrect"
   | "name_claimed"
+  | "has_open_orders"
   | "bar_name_taken";

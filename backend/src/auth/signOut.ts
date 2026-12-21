@@ -20,7 +20,13 @@ export function signOutRegular(db: Db, accountId: number, now = Date.now()): voi
   run(db, "UPDATE guest_accounts SET sessions_from = ? WHERE id = ?", now, accountId);
 }
 
-const madeBefore = (session: SessionPayload, from: number | null): boolean =>
+/** What it takes to check a sign-in again: who it was, and when it was made. */
+export type IssuedSession = Pick<
+  SessionPayload,
+  "barId" | "role" | "name" | "authenticated" | "iat"
+>;
+
+const madeBefore = (session: IssuedSession, from: number | null): boolean =>
   from !== null && session.iat < from;
 
 /**
@@ -28,7 +34,7 @@ const madeBefore = (session: SessionPayload, from: number | null): boolean =>
  * signed its holder out since, and a guest's name hasn't been claimed by
  * someone with a password in the meantime.
  */
-export function stillSignedIn(db: Db, session: SessionPayload): boolean {
+export function stillSignedIn(db: Db, session: IssuedSession): boolean {
   const bar = one<Pick<BarRow, "bartender_sessions_from" | "guest_sessions_from">>(
     db,
     `SELECT bartender_sessions_from, guest_sessions_from FROM bars
