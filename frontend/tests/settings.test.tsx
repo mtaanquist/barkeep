@@ -97,7 +97,7 @@ describe("the bar's settings", () => {
     });
     openSettings();
 
-    const name = await screen.findByLabelText("Bar navn");
+    const name = await screen.findByLabelText("Barens navn");
     await userEvent.clear(name);
     await userEvent.type(name, "Fredagsbar");
     await userEvent.click(

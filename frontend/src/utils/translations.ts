@@ -931,7 +931,7 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     bartenderLogin: "Bartender login",
     guestLogin: "Gæst login",
     createBar: "Opret ny bar",
-    barName: "Bar navn",
+    barName: "Barens navn",
     bartenderPassword: "Bartender adgangskode",
     guestPassword: "Gæst adgangskode",
     language: "Sprog",
