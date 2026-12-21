@@ -243,6 +243,10 @@ export default function createBarRoutes({
         }
       }
 
+      const closing = wasSent(body, "ordersClosed")
+        ? toFlag(body["ordersClosed"])
+        : undefined;
+
       const changes: Record<string, unknown> = {
         name: wasSent(body, "name")
           ? requireText(body, "name", { min: 2, label: "Bar name" })
@@ -253,9 +257,17 @@ export default function createBarRoutes({
         skip_approval: wasSent(body, "skipApproval")
           ? toFlag(body["skipApproval"])
           : undefined,
-        orders_closed: wasSent(body, "ordersClosed")
-          ? toFlag(body["ordersClosed"])
-          : undefined,
+        orders_closed: closing,
+        // Kept from the first time it was closed, so saving again doesn't
+        // make an old closing look new.
+        orders_closed_at:
+          closing === undefined
+            ? undefined
+            : closing === 1
+              ? bar.orders_closed === 1
+                ? (bar.orders_closed_at ?? Date.now())
+                : Date.now()
+              : null,
         max_active_orders: wasSent(body, "maxActiveOrders")
           ? requireOrderLimit(body["maxActiveOrders"])
           : undefined,

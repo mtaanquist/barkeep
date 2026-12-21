@@ -12,6 +12,7 @@ import {
   anOrder,
   fakeApi,
   FakeEventSource,
+  notSignedIn,
   signIn,
   type FakeApi,
 } from "./helpers";
@@ -19,10 +20,12 @@ import {
 let api: FakeApi;
 let served: ReturnType<typeof anOrder>[];
 let barOnServer: ReturnType<typeof aBar>;
+/** Whether the server still takes this browser's sign-in. */
+let stillSignedIn: boolean;
 
 /** Shows just enough to see what the live connection did. */
 const Probe: React.FC = () => {
-  const { orders, currentBar } = useApp();
+  const { orders, userType, error, currentBar } = useApp();
   const { isConnected, connectionError, reconnect } = useLiveUpdates();
 
   return (
@@ -32,6 +35,8 @@ const Probe: React.FC = () => {
       <span data-testid="connected">{String(isConnected)}</span>
       {connectionError && <span data-testid="notice">lost</span>}
       <button onClick={reconnect}>try again</button>
+      <span data-testid="who">{userType ?? "nobody"}</span>
+      {error && <span role="alert">{error}</span>}
     </div>
   );
 };
@@ -51,7 +56,9 @@ beforeEach(() => {
   signIn();
   served = [anOrder({ id: 7 }), anOrder({ id: 8 })];
   barOnServer = aBar();
+  stillSignedIn = true;
   api = fakeApi((path) => {
+    if (!stillSignedIn) return notSignedIn();
     if (path === "/api/bars/1") return barOnServer;
     if (path.includes("/orders/bar/")) return served;
     if (path.includes("/drinks/bar/")) return [aDrink()];
@@ -147,6 +154,8 @@ describe("live updates", () => {
     show();
     await waitFor(() => expect(FakeEventSource.live).toHaveLength(1));
 
+    act(() => FakeEventSource.live[0].connect());
+    act(() => FakeEventSource.live[0].drop());
     barOnServer = aBar({ orders_closed: 1 });
     act(() => FakeEventSource.live[0].connect());
 
@@ -215,5 +224,72 @@ describe("live updates", () => {
     await new Promise((r) => setTimeout(r, 50));
 
     expect(FakeEventSource.opened).toHaveLength(0);
+  });
+});
+
+// The server keeps no record of what it sent, so an order placed while the
+// tablet was asleep was simply never shown.
+describe("coming back after a drop", () => {
+  it("fetches the orders and the menu again", async () => {
+    show();
+    await waitFor(() => expect(FakeEventSource.live).toHaveLength(1));
+    const source = FakeEventSource.live[0];
+
+    // The first open is the page loading; it already has what it needs.
+    act(() => source.connect());
+    expect(api.countOf("/orders/bar/1")).toBe(0);
+    expect(api.countOf("/drinks/bar/1")).toBe(0);
+
+    act(() => source.drop());
+    act(() => source.connect());
+
+    await screen.findByText("7,8");
+    await waitFor(() => expect(api.countOf("/drinks/bar/1")).toBe(1));
+    expect(api.countOf("/orders/bar/1")).toBe(1);
+  });
+});
+
+// A sign-in can end with the page open: it runs out after a long party, or the
+// host changes the code. The page used to sit there with every button failing.
+describe("a sign-in that has ended", () => {
+  it("goes back to the start when the live connection is turned away", async () => {
+    show();
+    await waitFor(() => expect(FakeEventSource.live).toHaveLength(1));
+    act(() => FakeEventSource.live[0].connect());
+
+    stillSignedIn = false;
+    act(() => FakeEventSource.live[0].refuse());
+
+    await waitFor(() =>
+      expect(screen.getByTestId("who")).toHaveTextContent("nobody")
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "You have been signed out"
+    );
+    expect(localStorage.getItem("homeBarSystem_userType")).toBeNull();
+  });
+
+  it("goes back to the start when any request is turned away", async () => {
+    show();
+    await waitFor(() => expect(FakeEventSource.live).toHaveLength(1));
+
+    stillSignedIn = false;
+    act(() => FakeEventSource.live[0].send({ type: "menu_changed" }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("who")).toHaveTextContent("nobody")
+    );
+  });
+
+  it("stays put through an ordinary drop", async () => {
+    show();
+    await waitFor(() => expect(FakeEventSource.live).toHaveLength(1));
+    act(() => FakeEventSource.live[0].connect());
+
+    act(() => FakeEventSource.live[0].drop());
+
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByTestId("who")).toHaveTextContent("guest");
+    expect(api.countOf("/auth/me")).toBe(1); // only the check on load
   });
 });

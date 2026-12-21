@@ -141,6 +141,7 @@ export interface TranslationMap {
   regularSince: string;
   rename: string;
   nameTaken: string;
+  renameWaitForDrink: string;
   guestRenamed: string;
   setGuestPassword: string;
   setGuestPasswordHelp: string;
@@ -354,6 +355,7 @@ export interface TranslationMap {
   errorEnterName: string;
   errorBadQrCode: string;
   errorPasswordRequired: string;
+  signedOutNotice: string;
   errorNameRequired: string;
   errorOrderFailed: string;
   errorFavouriteFailed: string;
@@ -547,6 +549,8 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     regularSince: "Regular since",
     rename: "Rename",
     nameTaken: "That name is already taken.",
+    renameWaitForDrink:
+      "They have a drink on the way. Rename them once it has been served.",
     guestRenamed: "Renamed.",
     setGuestPassword: "Set password",
     setGuestPasswordHelp:
@@ -799,6 +803,7 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     errorEnterName: "Please enter your name (at least 2 characters)",
     errorBadQrCode: "That QR code is not valid",
     errorPasswordRequired: "A password is needed",
+    signedOutNotice: "You have been signed out. Please sign in again.",
     errorNameRequired: "A name is needed to order",
     errorOrderFailed:
       "Something went wrong. Your order was not placed",
@@ -961,6 +966,8 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     regularSince: "Fast gæst siden",
     rename: "Omdøb",
     nameTaken: "Det navn er allerede taget.",
+    renameWaitForDrink:
+      "De har en drink på vej. Omdøb dem, når den er serveret.",
     guestRenamed: "Omdøbt.",
     setGuestPassword: "Vælg adgangskode",
     setGuestPasswordHelp:
@@ -1213,6 +1220,7 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     errorEnterName: "Indtast venligst dit navn (mindst 2 tegn)",
     errorBadQrCode: "Ugyldig QR-kode",
     errorPasswordRequired: "Adgangskode er påkrævet",
+    signedOutNotice: "Du er blevet logget ud. Log ind igen.",
     errorNameRequired: "Navn er påkrævet for gæster",
     errorOrderFailed: "Noget gik galt. Din bestilling blev ikke lagt",
     errorFavouriteFailed:

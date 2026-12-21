@@ -114,12 +114,21 @@ export const LiveUpdatesProvider: React.FC<{ children: ReactNode }> = ({
       }
     };
 
+    // Anything sent while the connection was down is gone, so after a drop
+    // ask for the orders, the menu and the bar again. The first open needs no
+    // catching up: the page has only just loaded them.
+    let openedBefore = false;
+
     source.onopen = () => {
+      if (openedBefore) {
+        void refreshOrders();
+        void refreshDrinks();
+        void refreshBar();
+      }
+      openedBefore = true;
       setIsConnected(true);
       setConnectionError(false);
       stopComplaining();
-      // Anything said while the connection was down was missed.
-      refreshBar();
     };
 
     source.onmessage = (event) => {
@@ -153,6 +162,12 @@ export const LiveUpdatesProvider: React.FC<{ children: ReactNode }> = ({
     source.onerror = () => {
       setIsConnected(false);
       startComplaining();
+      // The browser gives up when it is turned away, which is what happens
+      // once the sign-in has ended. Asking who we are confirms it, and a "not
+      // signed in" reply sends the page back to the start.
+      if (source.readyState === EventSource.CLOSED) {
+        apiCall("/auth/me").catch(() => {});
+      }
     };
 
     return () => {
@@ -168,6 +183,7 @@ export const LiveUpdatesProvider: React.FC<{ children: ReactNode }> = ({
     refreshDrinks,
     refreshOrders,
     setOrders,
+    apiCall,
   ]);
 
   return (

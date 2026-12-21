@@ -28,6 +28,8 @@ export function attachSession(db: Db) {
         ...(payload.name !== undefined ? { name: payload.name } : {}),
         ...(payload.authenticated ? { authenticated: true } : {}),
       } satisfies Session;
+      // The live feed keeps this to check the sign-in again later.
+      res.locals["sessionIssuedAt"] = payload.iat;
     }
 
     next();
@@ -37,6 +39,11 @@ export function attachSession(db: Db) {
 /** The session on this reply, if the cookie checked out. */
 export function currentSession(res: Response): Session | undefined {
   return res.locals["session"] as Session | undefined;
+}
+
+/** When the cookie on this reply was handed out, if it checked out. */
+export function sessionIssuedAt(res: Response): number | undefined {
+  return res.locals["sessionIssuedAt"] as number | undefined;
 }
 
 /** Whoever the cookie names, of either kind. Throws if there's no session. */

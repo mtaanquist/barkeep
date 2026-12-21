@@ -93,7 +93,9 @@ const RegularsTab: React.FC = () => {
       }
     } catch (err) {
       setError(
-        err instanceof ApiError && err.status === 409
+        err instanceof ApiError && err.code === "has_open_orders"
+          ? t("renameWaitForDrink")
+          : err instanceof ApiError && err.status === 409
           ? t("nameTaken")
           : err instanceof Error
             ? err.message
