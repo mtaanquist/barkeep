@@ -263,9 +263,11 @@ export default function createOrderRoutes(db: Db): Router {
       // A window expressed for SQLite, built from a checked number.
       const since = `-${days} days`;
 
+      // Times are stored in UTC. Hours and days are read on the bar's own
+      // clock (TZ), or the peak shows hours early and "today" ends at 01:00.
       const peakHours = all<{ hour: string; order_count: number }>(
         db,
-        `SELECT strftime('%H', created_at) AS hour, COUNT(*) AS order_count
+        `SELECT strftime('%H', created_at, 'localtime') AS hour, COUNT(*) AS order_count
          FROM orders
          WHERE bar_id = ? AND created_at >= datetime('now', ?)
          GROUP BY hour ORDER BY order_count DESC LIMIT 5`,
@@ -273,10 +275,12 @@ export default function createOrderRoutes(db: Db): Router {
         since
       ).map((row) => ({ hour: `${row.hour}:00`, count: row.order_count }));
 
+      // Counted over at least one day, so a bar open for an hour doesn't show
+      // nothing, and part days count as part days.
       const averagePerDay =
         one<{ avg_per_day: number | null }>(
           db,
-          `SELECT COUNT(*) / CAST(julianday('now') - julianday(MIN(created_at)) AS INTEGER) AS avg_per_day
+          `SELECT COUNT(*) / MAX(julianday('now') - julianday(MIN(created_at)), 1.0) AS avg_per_day
            FROM orders
            WHERE bar_id = ? AND created_at >= datetime('now', ?)`,
           barId,
@@ -292,7 +296,7 @@ export default function createOrderRoutes(db: Db): Router {
         ordersToday: count(
           db,
           `SELECT COUNT(*) AS n FROM orders
-           WHERE bar_id = ? AND date(created_at) = date('now')`,
+           WHERE bar_id = ? AND date(created_at, 'localtime') = date('now', 'localtime')`,
           barId
         ),
         recentOrders: count(

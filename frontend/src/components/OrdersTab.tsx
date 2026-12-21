@@ -12,7 +12,9 @@ import { useTranslation } from "../utils/translations";
  */
 const drinkFor = (order: Order, menu: DrinkToRead[]): DrinkToRead =>
   menu.find((drink) => drink.id === order.drink_id) ?? {
-    id: order.drink_id,
+    // Empty once the drink is deleted. Only the recipe view reads this, and it
+    // doesn't look at the number.
+    id: order.drink_id ?? 0,
     title: order.drink_title,
     recipe: order.drink_recipe ?? null,
     image_url: null,

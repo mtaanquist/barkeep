@@ -39,12 +39,14 @@ import {
 } from "../auth/middleware.js";
 import {
   all,
+  BAR_NAME_TAKEN,
   buildUpdate,
   count,
   findBar,
   one,
   publicBar,
   run,
+  withUniqueBarName,
   type BarRow,
   type Db,
 } from "../db/queries.js";
@@ -157,15 +159,19 @@ export default function createBarRoutes({
         ? requireLanguage((req.body as Record<string, unknown>)["language"])
         : "en";
 
-      // A retired bar frees its name; only a live one can clash.
+      // Checked first to spare two slow hashes. The insert below is what
+      // really keeps names apart. A retired bar frees its name.
       const taken = one<Pick<Bar, "id">>(
         db,
-        "SELECT id FROM bars WHERE name = ? AND deleted_at IS NULL",
+        "SELECT id FROM bars WHERE name = ? COLLATE NOCASE AND deleted_at IS NULL",
         name
       );
 
       if (taken) {
-        throw HttpError.conflict("A bar with this name already exists");
+        throw HttpError.conflict(
+          "A bar with this name already exists",
+          BAR_NAME_TAKEN
+        );
       }
 
       const [bartenderHash, guestHash] = await Promise.all([
@@ -173,15 +179,17 @@ export default function createBarRoutes({
         bcrypt.hash(guestPassword, HASH_ROUNDS),
       ]);
 
-      const { lastInsertRowid } = run(
-        db,
-        `INSERT INTO bars (name, bartender_password_hash, guest_password_hash, language, guest_token, created_at)
-         VALUES (?, ?, ?, ?, ?, datetime('now'))`,
-        name,
-        bartenderHash,
-        guestHash,
-        language,
-        newGuestToken()
+      const { lastInsertRowid } = withUniqueBarName(() =>
+        run(
+          db,
+          `INSERT INTO bars (name, bartender_password_hash, guest_password_hash, language, guest_token, created_at)
+           VALUES (?, ?, ?, ?, ?, datetime('now'))`,
+          name,
+          bartenderHash,
+          guestHash,
+          language,
+          newGuestToken()
+        )
       );
 
       const bar = findBar(db, Number(lastInsertRowid));
@@ -294,7 +302,9 @@ export default function createBarRoutes({
 
       const { clause, values } = buildUpdate(changes);
 
-      run(db, `UPDATE bars SET ${clause} WHERE id = ?`, ...values, barId);
+      withUniqueBarName(() =>
+        run(db, `UPDATE bars SET ${clause} WHERE id = ?`, ...values, barId)
+      );
 
       // A new code is a new lock: anyone in on the old one is signed out.
       // Whoever changed the bartender code stays signed in on a fresh cookie.
@@ -350,7 +360,7 @@ export default function createBarRoutes({
           todayOrders: count(
             db,
             `SELECT COUNT(*) AS n FROM orders
-             WHERE bar_id = ? AND date(created_at) = date('now')`,
+             WHERE bar_id = ? AND date(created_at, 'localtime') = date('now', 'localtime')`,
             barId
           ),
         },
