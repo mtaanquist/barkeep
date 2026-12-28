@@ -270,8 +270,8 @@ export interface ApiError {
 }
 
 /**
- * A short tag on the errors a guest can actually run into, so the pages can
- * say it in the bar's language. The server's own message is English and is
+ * A short tag on the errors a guest or bartender can actually run into, so the
+ * pages can say it in the bar's language. The server's own message is English and is
  * only shown when there is no tag to go on.
  */
 export type ApiErrorCode =
@@ -286,4 +286,12 @@ export type ApiErrorCode =
   | "password_incorrect"
   | "name_claimed"
   | "has_open_orders"
-  | "bar_name_taken";
+  | "bar_name_taken"
+  | "password_too_short"
+  | "category_exists"
+  | "category_in_use"
+  | "ingredient_exists"
+  | "ingredient_in_use"
+  | "order_moved_on"
+  // An order, category or ingredient removed on another screen.
+  | "already_gone";

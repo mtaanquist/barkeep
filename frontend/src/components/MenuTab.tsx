@@ -5,6 +5,7 @@ import { useApp } from "../hooks/useApp";
 import type { Drink } from "../types";
 import { translations, useTranslation } from "../utils/translations";
 import StockSwitch from "./bartender/StockSwitch";
+import { saidPlainly } from "../utils/apiErrors";
 
 type Sort = "default" | "alphabetical" | "category";
 type T = (key: keyof typeof translations.en) => string;
@@ -112,7 +113,7 @@ const MenuTab: React.FC = () => {
 
       setDrinks((prev) => prev.filter((drink) => drink.id !== id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errorGeneric"));
+      setError(saidPlainly(err, t, "errorGeneric"));
     } finally {
       setLoading(false);
     }
@@ -134,7 +135,7 @@ const MenuTab: React.FC = () => {
         )
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errorGeneric"));
+      setError(saidPlainly(err, t, "errorGeneric"));
     } finally {
       setLoading(false);
     }

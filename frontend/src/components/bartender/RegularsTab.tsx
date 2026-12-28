@@ -3,6 +3,7 @@ import { useApp } from "../../hooks/useApp";
 import type { Regular } from "../../types";
 import { useTranslation } from "../../utils/translations";
 import { ApiError } from "../../utils/api";
+import { saidPlainly } from "../../utils/apiErrors";
 
 const INPUT =
   "h-14 px-3.5 rounded-md border border-border bg-surface-raised text-body focus:outline-none focus:border-border-strong focus:shadow-focus";
@@ -97,9 +98,7 @@ const RegularsTab: React.FC = () => {
           ? t("renameWaitForDrink")
           : err instanceof ApiError && err.status === 409
           ? t("nameTaken")
-          : err instanceof Error
-            ? err.message
-            : t("nameTaken")
+          : saidPlainly(err, t, "errorGeneric")
       );
     } finally {
       setBusy(false);

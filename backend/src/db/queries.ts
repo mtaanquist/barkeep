@@ -161,7 +161,7 @@ export function findOrder(db: Db, orderId: number, barId: number): Order {
     orderId,
     barId
   );
-  if (!order) throw HttpError.notFound("Order not found");
+  if (!order) throw HttpError.notFound("Order not found", "already_gone");
   return order;
 }
 
@@ -176,7 +176,7 @@ export function findIngredient(
     ingredientId,
     barId
   );
-  if (!ingredient) throw HttpError.notFound("Ingredient not found");
+  if (!ingredient) throw HttpError.notFound("Ingredient not found", "already_gone");
   return ingredient;
 }
 
@@ -191,7 +191,7 @@ export function findCategory(
     categoryId,
     barId
   );
-  if (!category) throw HttpError.notFound("Category not found");
+  if (!category) throw HttpError.notFound("Category not found", "already_gone");
   return category;
 }
 

@@ -110,7 +110,7 @@ export default function createIngredientRoutes(db: Db): Router {
         name
       );
 
-      if (taken) throw HttpError.badRequest("Ingredient already exists");
+      if (taken) throw HttpError.badRequest("Ingredient already exists", "ingredient_exists");
 
       const { lastInsertRowid } = run(
         db,
@@ -141,7 +141,7 @@ export default function createIngredientRoutes(db: Db): Router {
         ingredientId
       );
 
-      if (clash) throw HttpError.badRequest("Ingredient name already exists");
+      if (clash) throw HttpError.badRequest("Ingredient name already exists", "ingredient_exists");
 
       run(
         db,
@@ -199,7 +199,8 @@ export default function createIngredientRoutes(db: Db): Router {
 
       if (inUse > 0) {
         throw HttpError.badRequest(
-          `Cannot delete ingredient: ${inUse} drink(s) use it. Please take it off those drinks first.`
+          `Cannot delete ingredient: ${inUse} drink(s) use it. Please take it off those drinks first.`,
+          "ingredient_in_use"
         );
       }
 
