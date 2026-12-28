@@ -3,12 +3,15 @@ import os from "os";
 import path from "path";
 import Database from "better-sqlite3";
 import type { Express } from "express";
+import { Readable } from "stream";
+import type { S3Client } from "@aws-sdk/client-s3";
 
 import { openDatabase } from "../src/db/index.js";
 import { createApp } from "../src/app.js";
 import { signSession } from "../src/auth/session.js";
 import { signOperator } from "../src/auth/operator.js";
 import type { Db } from "../src/db/queries.js";
+import { BucketStorage, type PhotoStorage } from "../src/photoStorage.js";
 import type { UserType } from "../../shared/types.js";
 
 const tempDirs: string[] = [];
@@ -47,7 +50,8 @@ export interface TestApp {
 /** The app, wired to a throwaway database and uploads folder. */
 export function makeTestApp({
   operatorPassword,
-}: { operatorPassword?: string } = {}): TestApp {
+  photos,
+}: { operatorPassword?: string; photos?: PhotoStorage } = {}): TestApp {
   const db = makeTestDatabase();
   const uploadsDir = makeTempDir("barkeep-uploads-");
   // Pointed at a folder with no web pages in it, so the tests only ever see
@@ -55,7 +59,13 @@ export function makeTestApp({
   const frontendDir = makeTempDir("barkeep-frontend-");
 
   return {
-    app: createApp({ db, uploadsDir, frontendDir, operatorPassword }),
+    app: createApp({
+      db,
+      uploadsDir,
+      frontendDir,
+      operatorPassword,
+      ...(photos ? { photos } : {}),
+    }),
     db,
     uploadsDir,
   };
@@ -101,4 +111,83 @@ export function sessionCookie(session: {
 /** A Cookie header carrying a signed operator session. */
 export function operatorCookie(): string {
   return `operator=${signOperator()}`;
+}
+
+export interface FakeBucket {
+  photos: BucketStorage;
+  /** What is in the bucket, by key. */
+  objects: Map<string, { body: Buffer; modifiedAt: Date; type?: string }>;
+  /** Every request the bar made, by its kind, e.g. "GetObjectCommand". */
+  requests: string[];
+}
+
+/**
+ * A bucket held in memory, standing in for a storage provider. It answers the
+ * handful of requests the bar makes the way a real one does, missing photos
+ * included.
+ */
+export function fakeBucket({ prefix }: { prefix?: string } = {}): FakeBucket {
+  const objects: FakeBucket["objects"] = new Map();
+  const requests: string[] = [];
+
+  const missing = (): Error =>
+    Object.assign(new Error("The specified key does not exist."), {
+      name: "NoSuchKey",
+      $metadata: { httpStatusCode: 404 },
+    });
+
+  const client = {
+    async send(command: { constructor: { name: string }; input: Record<string, unknown> }) {
+      const kind = command.constructor.name;
+      requests.push(kind);
+      const key = String(command.input["Key"] ?? "");
+
+      switch (kind) {
+        case "PutObjectCommand": {
+          const type = command.input["ContentType"];
+          objects.set(key, {
+            body: Buffer.from(command.input["Body"] as Buffer),
+            modifiedAt: new Date(),
+            ...(typeof type === "string" ? { type } : {}),
+          });
+          return {};
+        }
+        case "HeadObjectCommand":
+          if (!objects.has(key)) throw missing();
+          return {};
+        case "GetObjectCommand": {
+          const object = objects.get(key);
+          if (!object) throw missing();
+          return { Body: Readable.from([object.body]) };
+        }
+        case "DeleteObjectCommand":
+          objects.delete(key);
+          return {};
+        case "ListObjectsV2Command": {
+          const start = String(command.input["Prefix"] ?? "");
+          return {
+            Contents: [...objects.entries()]
+              .filter(([name]) => name.startsWith(start))
+              .map(([Key, object]) => ({ Key, LastModified: object.modifiedAt })),
+            IsTruncated: false,
+          };
+        }
+        default:
+          throw new Error(`The fake bucket does not know ${kind}`);
+      }
+    },
+  } as unknown as S3Client;
+
+  const photos = new BucketStorage(
+    {
+      bucket: "barkeep-test",
+      region: "us-east-1",
+      accessKeyId: "test",
+      secretAccessKey: "test",
+      prefix,
+    },
+    client
+  );
+
+  return { photos, objects, requests };
 }

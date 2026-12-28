@@ -16,6 +16,7 @@ import {
   type Db,
 } from "../db/queries.js";
 import { streamExport } from "../export.js";
+import type { PhotoStorage } from "../photoStorage.js";
 import { requireOperator } from "../auth/middleware.js";
 import {
   clearOperatorCookie,
@@ -30,13 +31,13 @@ interface OperatorRoutesOptions {
   /** Left undefined when no OPERATOR_PASSWORD is set, which switches the panel off. */
   operatorPassword?: string | undefined;
   /** Where the drink photos are, for the download. */
-  uploadsDir: string;
+  photos: PhotoStorage;
 }
 
 export default function createOperatorRoutes({
   db,
   operatorPassword,
-  uploadsDir,
+  photos,
 }: OperatorRoutesOptions): Router {
   const router = express.Router();
 
@@ -167,7 +168,7 @@ export default function createOperatorRoutes({
       requireOperator(req);
 
       await streamExport(
-        { db, uploadsDir, includeUploads: req.query["uploads"] === "1" },
+        { db, photos, includeUploads: req.query["uploads"] === "1" },
         res
       );
     })

@@ -6,7 +6,9 @@ import {
   DB_PATH,
   UPLOADS_DIR,
   FRONTEND_DIR,
+  PHOTO_BUCKET,
 } from "./config.js";
+import { choosePhotoStorage } from "./photoStorage.js";
 import { openDatabase, closeDatabase } from "./db/index.js";
 import { createApp } from "./app.js";
 import type { Realtime } from "./realtime.js";
@@ -14,7 +16,8 @@ import { prepareStoredPhotos, sweepUnusedPhotos } from "./uploads.js";
 import { purgeSoftDeleted } from "./db/purge.js";
 
 const db = openDatabase(DB_PATH);
-const app = createApp({ db });
+const photos = choosePhotoStorage(UPLOADS_DIR, PHOTO_BUCKET);
+const app = createApp({ db, photos });
 const realtime = app.locals["realtime"] as Realtime;
 const server = createServer(app);
 
@@ -22,25 +25,23 @@ const server = createServer(app);
 // behind. Clear out anything old that nothing refers to.
 const SWEEP_EVERY_MS = 24 * 60 * 60 * 1000;
 
-const sweepPhotos = (): void => {
-  try {
-    const removed = sweepUnusedPhotos({ db, uploadsDir: UPLOADS_DIR });
-    if (removed.length) {
-      console.log(`Removed ${removed.length} unused photo(s)`);
-    }
-  } catch (error) {
-    console.error("Could not tidy up photos:", error);
-  }
-};
+const sweepPhotos = (): Promise<void> =>
+  sweepUnusedPhotos({ db, photos })
+    .then((removed) => {
+      if (removed.length) {
+        console.log(`Removed ${removed.length} unused photo(s)`);
+      }
+    })
+    .catch((error) => console.error("Could not tidy up photos:", error));
 
-sweepPhotos();
-setInterval(sweepPhotos, SWEEP_EVERY_MS).unref();
+setInterval(() => void sweepPhotos(), SWEEP_EVERY_MS).unref();
 
 // Photos used to be kept at whatever size and format they arrived in, which
 // is what made the bar slow to open. Bars that have been running a while have
 // a folder full of those, so they are caught up once on start. Nothing waits
-// on it.
-prepareStoredPhotos({ db, uploadsDir: UPLOADS_DIR })
+// on it. After the sweep, so the two never work on the same photo at once.
+void sweepPhotos()
+  .then(() => prepareStoredPhotos({ db, photos }))
   .then((prepared) => {
     if (prepared.length) console.log(`Prepared ${prepared.length} photo(s)`);
   })
@@ -66,7 +67,7 @@ setInterval(purgeBars, SWEEP_EVERY_MS).unref();
 server.listen(PORT, () => {
   console.log(`🍸 Bar running on port ${PORT}`);
   console.log(`📁 Database: ${DB_PATH}`);
-  console.log(`📁 Uploads:  ${UPLOADS_DIR}`);
+  console.log(`📁 Uploads:  ${photos.description}`);
   console.log(`📁 Frontend: ${FRONTEND_DIR}`);
   console.log(`🌍 Environment: ${NODE_ENV}`);
 });

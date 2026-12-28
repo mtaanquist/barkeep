@@ -51,6 +51,7 @@ import {
   photoExists,
   receivePhoto,
 } from "../uploads.js";
+import type { PhotoStorage } from "../photoStorage.js";
 
 const WITH_CATEGORY = `
   SELECT d.*, c.name AS category_name, ${AVAILABLE}
@@ -82,12 +83,12 @@ function ownList(res: Response, barId: number, name: string): void {
 
 interface DrinkRoutesOptions {
   db: Db;
-  uploadsDir: string;
+  photos: PhotoStorage;
 }
 
 export default function createDrinkRoutes({
   db,
-  uploadsDir,
+  photos,
 }: DrinkRoutesOptions): Router {
   const router = express.Router();
 
@@ -106,10 +107,10 @@ export default function createDrinkRoutes({
    * A photo we still have, or nothing. A page open while the bar was upgraded
    * knows photos by the names they had before it renamed them.
    */
-  function onFileOrNothing(sent: unknown): string | null {
+  async function onFileOrNothing(sent: unknown): Promise<string | null> {
     if (!sent) return null;
     if (!isStoredPhoto(sent)) return String(sent);
-    return photoExists(uploadsDir, sent) ? sent : null;
+    return (await photoExists(photos, sent)) ? sent : null;
   }
 
   /**
@@ -217,11 +218,11 @@ export default function createDrinkRoutes({
   router.post(
     "/upload-image",
     bartenderOnly,
-    receivePhoto(uploadsDir),
+    receivePhoto(photos),
     route(async (req, res) => {
       if (!req.file) throw HttpError.badRequest("No image file provided");
 
-      const imageUrl = await keepUploadedPhoto(req.file.path);
+      const imageUrl = await keepUploadedPhoto(photos, req.file.path);
 
       res.json({
         success: true,
@@ -233,7 +234,7 @@ export default function createDrinkRoutes({
 
   router.post(
     "/",
-    route((req, res) => {
+    route(async (req, res) => {
       const { barId } = requireBartender(res);
       const title = requireText(req.body, "title");
       const recipe = requireText(req.body, "recipe");
@@ -247,7 +248,7 @@ export default function createDrinkRoutes({
       // A form left open while the bar was upgraded knows the photo by the
       // name it had before. There is nothing to fall back on for a new drink,
       // so it is saved without one rather than pointing at a gap.
-      const photo = onFileOrNothing(body["imageUrl"]);
+      const photo = await onFileOrNothing(body["imageUrl"]);
 
       const { lastInsertRowid } = run(
         db,
@@ -282,7 +283,7 @@ export default function createDrinkRoutes({
 
   router.put(
     "/:drinkId",
-    route((req, res) => {
+    route(async (req, res) => {
       const drinkId = idParam(req, "drinkId");
       const { barId } = requireBartender(res);
 
@@ -298,7 +299,7 @@ export default function createDrinkRoutes({
       // page would hand back a name that has gone, and the real photo would be
       // thrown away as the one being replaced. Keep what is on file instead.
       const sent = changes["image_url"];
-      if (isStoredPhoto(sent) && !photoExists(uploadsDir, sent)) {
+      if (isStoredPhoto(sent) && !(await photoExists(photos, sent))) {
         changes["image_url"] = existing.image_url;
       }
 
@@ -322,7 +323,7 @@ export default function createDrinkRoutes({
           existing.image_url &&
           existing.image_url !== nextPhoto
         ) {
-          deletePhotoIfUnused({ db, uploadsDir }, existing.image_url, {
+          await deletePhotoIfUnused({ db, photos }, existing.image_url, {
             exceptDrinkId: drinkId,
           });
         }
@@ -368,13 +369,13 @@ export default function createDrinkRoutes({
 
   router.delete(
     "/:drinkId",
-    route((req, res) => {
+    route(async (req, res) => {
       const drinkId = idParam(req, "drinkId");
       const { barId } = requireBartender(res);
 
       const drink = findDrink(db, drinkId, barId);
 
-      deletePhotoIfUnused({ db, uploadsDir }, drink.image_url, {
+      await deletePhotoIfUnused({ db, photos }, drink.image_url, {
         exceptDrinkId: drinkId,
       });
 
