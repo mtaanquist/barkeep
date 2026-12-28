@@ -28,6 +28,10 @@ export function isOrderStatus(value: unknown): value is OrderStatus {
 /** Checks a requested step is one that can follow the current one. */
 export function assertCanMove(from: OrderStatus, to: OrderStatus): void {
   if (!NEXT_STEPS[from].includes(to)) {
-    throw HttpError.badRequest(`Cannot change status from ${from} to ${to}`);
+    // Usually another screen got there first.
+    throw HttpError.badRequest(
+      `Cannot change status from ${from} to ${to}`,
+      "order_moved_on"
+    );
   }
 }

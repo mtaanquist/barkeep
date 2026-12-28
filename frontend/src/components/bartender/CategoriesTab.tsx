@@ -1,8 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Edit3, Trash2, Tag } from "lucide-react";
-import { useApp } from "../hooks/useApp";
-import type { Category } from "../types";
-import { translations, useTranslation } from "../utils/translations";
+import { useApp } from "../../hooks/useApp";
+import type { Category, Language } from "../../types";
+import { translations, useTranslation } from "../../utils/translations";
+import { saidPlainly } from "../../utils/apiErrors";
+
+/** The day a category was made, written the way the bar's language does. */
+const createdOn = (value: string, language: Language) =>
+  // The database keeps UTC without saying so.
+  new Date(`${value.replace(" ", "T")}Z`).toLocaleDateString(language);
 
 const CategoriesTab: React.FC = () => {
   const {
@@ -17,7 +23,6 @@ const CategoriesTab: React.FC = () => {
   } = useApp();
 
   const t = useTranslation(language);
-  // TODO: Add translation keys for categories functionality
 
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [newCategoryName, setNewCategoryName] = useState("");
@@ -32,9 +37,7 @@ const CategoriesTab: React.FC = () => {
     } catch (err) {
       console.error("Could not load the categories:", err);
       setError(
-        err instanceof Error
-          ? err.message
-          : translations[language].errorGeneric,
+        saidPlainly(err, (key) => translations[language][key], "errorGeneric")
       );
     }
   }, [barId, language, apiCall, setCategories, setError]);
@@ -62,7 +65,7 @@ const CategoriesTab: React.FC = () => {
       setNewCategoryName("");
       setShowCreateForm(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errorGeneric"));
+      setError(saidPlainly(err, t, "errorGeneric"));
     } finally {
       setLoading(false);
     }
@@ -86,7 +89,7 @@ const CategoriesTab: React.FC = () => {
       );
       setEditingCategory(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errorGeneric"));
+      setError(saidPlainly(err, t, "errorGeneric"));
     } finally {
       setLoading(false);
     }
@@ -96,7 +99,7 @@ const CategoriesTab: React.FC = () => {
     if (!currentBar) return;
     
     const confirmDelete = window.confirm(
-      `Are you sure you want to delete the category "${category.name}"? This action cannot be undone.`
+      t("confirmDeleteCategory").replace("{name}", category.name)
     );
     
     if (!confirmDelete) return;
@@ -110,7 +113,7 @@ const CategoriesTab: React.FC = () => {
 
       setCategories((prev) => prev.filter((c) => c.id !== category.id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errorGeneric"));
+      setError(saidPlainly(err, t, "errorGeneric"));
     } finally {
       setLoading(false);
     }
@@ -163,7 +166,7 @@ const CategoriesTab: React.FC = () => {
                 disabled={loading || !newCategoryName.trim()}
                 className="bg-text text-text-inverse px-4 py-2 rounded-md hover:bg-neutral-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {loading ? "Creating..." : "Create Category"}
+                {loading ? t("loading") : t("addCategory")}
               </button>
               <button
                 type="button"
@@ -221,7 +224,10 @@ const CategoriesTab: React.FC = () => {
                           {category.name}
                         </h4>
                         <p className="text-sm text-text-muted">
-                          Created {new Date(category.created_at).toLocaleDateString()}
+                          {t("categoryCreatedOn").replace(
+                            "{date}",
+                            createdOn(category.created_at, language)
+                          )}
                         </p>
                       </div>
                     </div>
@@ -296,7 +302,7 @@ const EditCategoryForm: React.FC<EditCategoryFormProps> = ({
           disabled={loading || !name.trim() || name.trim() === category.name}
           className="bg-text text-text-inverse px-3 py-1.5 rounded text-sm hover:bg-neutral-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? "Saving..." : t("save")}
+          {loading ? t("loading") : t("save")}
         </button>
         <button
           type="button"

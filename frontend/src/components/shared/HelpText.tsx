@@ -1,6 +1,6 @@
 import React from "react";
 import { Coffee } from "lucide-react";
-import { translations } from "../utils/translations";
+import { translations } from "../../utils/translations";
 
 interface HelpTextProps {
   onSurprise: () => void;

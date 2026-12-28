@@ -1,7 +1,7 @@
 import React from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { useTheme, type Theme } from "../hooks/useTheme";
-import type { TranslationKeys } from "../utils/translations";
+import { useTheme, type Theme } from "../../hooks/useTheme";
+import type { TranslationKeys } from "../../utils/translations";
 
 const ICON: Record<Theme, typeof Sun> = {
   system: Monitor,

@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { BarChart3, TrendingUp, Coffee, Clock, Star } from "lucide-react";
-import { useApp } from "../hooks/useApp";
-import type { OrderStatus } from "../types";
-import { statusCard, statusRail } from "../utils/orderStatus";
-import { useTranslation } from "../utils/translations";
-import StatCard from "./analytics/StatCard";
-import StatList from "./analytics/StatList";
-import RankedBars from "./analytics/RankedBars";
+import { useApp } from "../../hooks/useApp";
+import type { OrderStatus } from "../../types";
+import { statusCard, statusRail } from "../../utils/orderStatus";
+import { useTranslation } from "../../utils/translations";
+import StatCard from "./StatCard";
+import StatList from "./StatList";
+import RankedBars from "./RankedBars";
 
 /** The steps an order goes through. How each one is drawn comes from the
     shared status helper, so this never drifts from the queue. */

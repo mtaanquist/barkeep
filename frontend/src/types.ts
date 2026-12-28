@@ -4,6 +4,7 @@
 // A few things are re-named here to match how the pages talk about them.
 
 export type {
+  ApiErrorCode,
   Bar,
   BarQrCode,
   Category,
@@ -16,6 +17,7 @@ export type {
   OperatorBar,
   OrderStatus,
   Regular,
+  RestoreResult,
   SignedIn,
   UserType,
 } from "@shared/types";

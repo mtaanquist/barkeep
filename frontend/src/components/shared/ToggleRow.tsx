@@ -1,5 +1,5 @@
 import React from "react";
-import Switch from "./bartender/Switch";
+import Switch from "../bartender/Switch";
 
 /** A switch with what it does written next to it. */
 const ToggleRow: React.FC<{

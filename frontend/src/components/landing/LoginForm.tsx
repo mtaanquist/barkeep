@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, LogIn } from "lucide-react";
-import { useApp } from "../hooks/useApp";
-import { useGuestClaim } from "../hooks/useGuestClaim";
-import type { Bar, SignedIn, UserType } from "../types";
-import { useTranslation } from "../utils/translations";
-import { ACTIVITY_KEY, rememberMe } from "../hooks/useSessionManager";
-import ToggleRow from "./ToggleRow";
+import { useApp } from "../../hooks/useApp";
+import { useGuestClaim } from "../../hooks/useGuestClaim";
+import type { Bar, SignedIn, UserType } from "../../types";
+import { useTranslation } from "../../utils/translations";
+import { ACTIVITY_KEY, rememberMe } from "../../hooks/useSessionManager";
+import ToggleRow from "../shared/ToggleRow";
 
 interface LoginFormProps {
   bar?: Bar;

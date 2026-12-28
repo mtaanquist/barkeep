@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useApp } from "../hooks/useApp";
-import type { Bar, Language } from "../types";
-import { useTranslation } from "../utils/translations";
-import Field from "./Field";
-import ToggleRow from "./ToggleRow";
-import { nextTimeOfDay, timeOfDay } from "../utils/lastOrders";
-import { ApiError } from "../utils/api";
+import { useApp } from "../../hooks/useApp";
+import type { Bar, Language } from "../../types";
+import { useTranslation } from "../../utils/translations";
+import Field from "../shared/Field";
+import ToggleRow from "../shared/ToggleRow";
+import { nextTimeOfDay, timeOfDay } from "../../utils/lastOrders";
+import { saidPlainly } from "../../utils/apiErrors";
 
 const INPUT =
   "h-14 px-3.5 rounded-md border border-border bg-surface-raised text-body focus:outline-none focus:border-border-strong focus:shadow-focus";
@@ -120,7 +120,7 @@ const SettingsTab: React.FC = () => {
       });
       setLinkRotated(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errorGeneric"));
+      setError(saidPlainly(err, t, "errorGeneric"));
     } finally {
       setSaving(false);
     }
@@ -153,15 +153,7 @@ const SettingsTab: React.FC = () => {
       setLanguage(bar.language);
       setSaved(true);
     } catch (err) {
-      setError(
-        err instanceof ApiError && err.code === "password_incorrect"
-          ? t("errorWrongPassword")
-          : err instanceof ApiError && err.code === "bar_name_taken"
-            ? t("errorBarNameTaken")
-            : err instanceof Error
-              ? err.message
-              : t("errorGeneric")
-      );
+      setError(saidPlainly(err, t, "errorGeneric"));
     } finally {
       setSaving(false);
       setLoading(false);

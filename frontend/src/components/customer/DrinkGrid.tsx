@@ -1,5 +1,5 @@
 import React from "react";
-import DrinkCard from "../DrinkCard";
+import DrinkCard from "./DrinkCard";
 import type { Drink } from "../../types";
 import { translations } from "../../utils/translations";
 

@@ -19,7 +19,7 @@ import { useSessionManager } from "../../hooks/useSessionManager";
 import { useLiveUpdates } from "../../hooks/useLiveUpdates";
 import { useCloseOnEscape } from "../../hooks/useCloseOnEscape";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
-import { ConnectionLost } from "../ConnectionLost";
+import { ConnectionLost } from "../shared/ConnectionLost";
 import DrinkSearch from "./DrinkSearch";
 import QrCodeDialog from "./QrCodeDialog";
 import QueueTile from "./QueueTile";

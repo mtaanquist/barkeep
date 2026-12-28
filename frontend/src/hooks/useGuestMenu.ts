@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useApp } from "../hooks/useApp";
+import { useApp } from "./useApp";
 import type { Drink } from "../types";
 import { BASE_SPIRITS } from "../utils/spirits";
 

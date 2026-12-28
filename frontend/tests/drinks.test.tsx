@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import DrinkCard from "../src/components/DrinkCard";
+import DrinkCard from "../src/components/customer/DrinkCard";
 import DrinkGrid from "../src/components/customer/DrinkGrid";
 import { statusCard, statusPill, statusRail } from "../src/utils/orderStatus";
 import { translations, type TranslationKeys } from "../src/utils/translations";

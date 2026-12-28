@@ -3,9 +3,9 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 
 import { AppProvider } from "../src/context/AppContext";
-import LandingPage from "../src/components/LandingPage";
+import LandingPage from "../src/components/landing/LandingPage";
 import OperatorPanel from "../src/components/operator/OperatorPanel";
-import { fakeApi, type FakeApi } from "./helpers";
+import { fakeApi, Refusal, type FakeApi } from "./helpers";
 import type { OperatorBar } from "../src/types";
 
 const aBarRow = (extra: Partial<OperatorBar> = {}): OperatorBar => ({
@@ -22,6 +22,15 @@ const aBarRow = (extra: Partial<OperatorBar> = {}): OperatorBar => ({
 /** What the download endpoint hands back. Set to undefined to make it fail. */
 let exportReply: () => unknown = () => new Blob(["a zip, honestly"]);
 
+/** What the restore endpoint hands back. */
+let restoreReply: () => unknown = () => ({
+  bars: 2,
+  orders: 40,
+  photos: 3,
+  photosSkipped: 0,
+  savedAs: "before-restore-2026-12-28T08-30-00.db",
+});
+
 /** Answers the operator endpoints, and the landing page's bar list. */
 function operatorApi(bars: OperatorBar[] = [aBarRow()]): FakeApi {
   return fakeApi((path, options) => {
@@ -29,6 +38,7 @@ function operatorApi(bars: OperatorBar[] = [aBarRow()]): FakeApi {
     if (path.includes("/operator/login")) return { success: true };
     if (path.includes("/operator/logout")) return { success: true };
     if (path.includes("/operator/export")) return exportReply();
+    if (path.includes("/operator/restore")) return restoreReply();
     if (path.includes("/operator/bars")) {
       return options.method === "DELETE" || options.method === "POST"
         ? { success: true }
@@ -59,6 +69,13 @@ const saved: HTMLAnchorElement[] = [];
 beforeEach(() => {
   saved.length = 0;
   exportReply = () => new Blob(["a zip, honestly"]);
+  restoreReply = () => ({
+    bars: 2,
+    orders: 40,
+    photos: 3,
+    photosSkipped: 0,
+    savedAs: "before-restore-2026-12-28T08-30-00.db",
+  });
   URL.createObjectURL = vi.fn(() => "blob:pretend");
   URL.revokeObjectURL = vi.fn();
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
@@ -196,5 +213,104 @@ describe("downloading a copy", () => {
       await screen.findByText("The copy could not be made. Please try again.")
     ).toBeInTheDocument();
     expect(screen.getByText("Download")).toBeEnabled();
+  });
+});
+
+describe("restoring from a copy", () => {
+  async function signedIn(api: FakeApi): Promise<FakeApi> {
+    renderAt("/operator");
+    fireEvent.change(await screen.findByPlaceholderText("Operator password"), {
+      target: { value: "back-of-house" },
+    });
+    fireEvent.click(screen.getByText("Sign in"));
+    await screen.findByText("Downstairs");
+    return api;
+  }
+
+  const chooseFile = () =>
+    fireEvent.change(screen.getByLabelText("Copy to restore from"), {
+      target: { files: [new File(["zip"], "barkeep-2026-12-20-2200.zip")] },
+    });
+
+  it("waits for a file to be chosen", async () => {
+    await signedIn(operatorApi());
+
+    expect(screen.getByText("Restore from file")).toBeDisabled();
+    chooseFile();
+    expect(screen.getByText("Restore from file")).toBeEnabled();
+  });
+
+  it("asks before replacing anything, and sends nothing on cancel", async () => {
+    const api = await signedIn(operatorApi());
+    chooseFile();
+
+    fireEvent.click(screen.getByText("Restore from file"));
+    const dialog = screen.getByRole("dialog", {
+      name: "Replace everything with this copy?",
+    });
+    expect(dialog).toHaveTextContent("barkeep-2026-12-20-2200.zip");
+
+    fireEvent.click(screen.getByText("Cancel"));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(api.countOf("/operator/restore")).toBe(0);
+  });
+
+  it("sends the file once confirmed and says where the old data went", async () => {
+    const api = await signedIn(operatorApi());
+    chooseFile();
+
+    fireEvent.click(screen.getByText("Restore from file"));
+    fireEvent.click(screen.getByText("Replace everything"));
+
+    expect(
+      await screen.findByText(/saved as before-restore-2026-12-28T08-30-00\.db/)
+    ).toBeInTheDocument();
+    const sent = api.calls.find((c) => c.path.includes("/operator/restore"));
+    expect(sent?.method).toBe("POST");
+    expect((sent?.body as FormData).get("backup")).toBeInstanceOf(File);
+  });
+
+  it("says plainly when the copy is from a newer version", async () => {
+    await signedIn(operatorApi());
+    restoreReply = () =>
+      new Refusal(409, { error: "newer", code: "backup_too_new" });
+    chooseFile();
+
+    fireEvent.click(screen.getByText("Restore from file"));
+    fireEvent.click(screen.getByText("Replace everything"));
+
+    expect(
+      await screen.findByText(/made by a newer version of Barkeep/)
+    ).toBeInTheDocument();
+  });
+});
+
+// Restoring a bar whose name another bar has taken since did nothing at all.
+describe("restoring a bar", () => {
+  it("says why when another bar has taken its name", async () => {
+    fakeApi((path, options) => {
+      if (path.includes("/operator/me")) return undefined;
+      if (path.includes("/operator/login")) return { success: true };
+      if (path.includes("/restore") && options.method === "POST")
+        return new Refusal(409, {
+          error: "A bar with this name already exists",
+          code: "bar_name_taken",
+        });
+      if (path.includes("/operator/bars"))
+        return [aBarRow({ deletedAt: "2026-12-01 10:00:00" })];
+      return undefined;
+    });
+    renderAt("/operator");
+
+    fireEvent.change(await screen.findByPlaceholderText("Operator password"), {
+      target: { value: "back-of-house" },
+    });
+    fireEvent.click(screen.getByText("Sign in"));
+    fireEvent.click(await screen.findByText("Restore"));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Another bar has this name now. Rename that one before restoring this one."
+    );
   });
 });

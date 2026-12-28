@@ -40,7 +40,7 @@ export default function createCategoryRoutes(db: Db): Router {
         name
       );
 
-      if (taken) throw HttpError.badRequest("Category already exists");
+      if (taken) throw HttpError.badRequest("Category already exists", "category_exists");
 
       const { lastInsertRowid } = run(
         db,
@@ -72,7 +72,7 @@ export default function createCategoryRoutes(db: Db): Router {
         categoryId
       );
 
-      if (clash) throw HttpError.badRequest("Category name already exists");
+      if (clash) throw HttpError.badRequest("Category name already exists", "category_exists");
 
       run(
         db,
@@ -102,7 +102,8 @@ export default function createCategoryRoutes(db: Db): Router {
 
       if (inUse > 0) {
         throw HttpError.badRequest(
-          `Cannot delete category: ${inUse} drink(s) are assigned to this category. Please reassign or remove those drinks first.`
+          `Cannot delete category: ${inUse} drink(s) are assigned to this category. Please reassign or remove those drinks first.`,
+          "category_in_use"
         );
       }
 

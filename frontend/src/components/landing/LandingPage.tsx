@@ -1,8 +1,8 @@
 import React, { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useApp } from "../hooks/useApp";
-import type { Bar, Language } from "../types";
-import { useTranslation } from "../utils/translations";
+import { useApp } from "../../hooks/useApp";
+import type { Bar, Language } from "../../types";
+import { useTranslation } from "../../utils/translations";
 import BarSelector from "./BarSelector";
 import BarCreator from "./BarCreator";
 import LoginForm from "./LoginForm";
@@ -25,10 +25,9 @@ const LandingPage: React.FC = () => {
   const [mode, setMode] = useState<"select" | "create" | "login">("select");
   const [selectedBar, setSelectedBar] = useState<Bar | null>(null);
 
-  // The bar this visitor is already signed into, remembered as the page opens
-  // — before picking a bar starts overwriting currentBar. Tapping this same bar
-  // means "back to where I was", not "sign in again". A different bar still
-  // goes through the login, so swapping bars works as before.
+  // The bar this visitor is already signed into. Tapping this same bar means
+  // "back to where I was", not "sign in again". A different bar still goes
+  // through the login.
   const signedIn = useRef(
     userType && currentBar ? { role: userType, barId: currentBar.id } : null
   );
@@ -64,8 +63,9 @@ const LandingPage: React.FC = () => {
       }
     }
 
+    // The remembered bar changes only once sign-in works. Changing it now
+    // would reopen live updates on the old sign-in, still for the old bar.
     setSelectedBar(bar);
-    setCurrentBar(bar);
     // A guest who picked a language keeps it; otherwise fall back to the bar's.
     if (!languageChosen) setLanguage(bar.language);
     setMode("login");
@@ -73,7 +73,6 @@ const LandingPage: React.FC = () => {
 
   const resetToBarSelection = () => {
     setSelectedBar(null);
-    setCurrentBar(null);
     setLoginForm({ password: "", name: "" }); // Clear login form fields
     setMode("select");
   };

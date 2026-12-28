@@ -118,7 +118,13 @@ export function fakeApi(
       calls.push({
         path,
         method: options.method ?? "GET",
-        body: options.body ? JSON.parse(String(options.body)) : undefined,
+        // A file upload is kept as it is; everything else is JSON.
+        body:
+          options.body instanceof FormData
+            ? options.body
+            : options.body
+              ? JSON.parse(String(options.body))
+              : undefined,
       });
 
       const answer = reply(path, options);

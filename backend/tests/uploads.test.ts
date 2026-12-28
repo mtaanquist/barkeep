@@ -6,6 +6,7 @@ import fs from "fs";
 import path from "path";
 
 import { deletePhotoIfUnused, sweepUnusedPhotos } from "../src/uploads.js";
+import { FolderStorage } from "../src/photoStorage.js";
 import {
   makeTestApp,
   cleanUpTempDirs,
@@ -102,20 +103,20 @@ describe("tidying up photos", () => {
     expect(photoOnDisk(photo.filename)).toBe(false);
   });
 
-  it("leaves a photo held elsewhere on the web alone", () => {
-    const removed = deletePhotoIfUnused(
-      { db, uploadsDir },
+  it("leaves a photo held elsewhere on the web alone", async () => {
+    const removed = await deletePhotoIfUnused(
+      { db, photos: new FolderStorage(uploadsDir) },
       "https://example.com/negroni.jpg"
     );
 
     expect(removed).toBe(false);
   });
 
-  it("will not reach outside the photos folder", () => {
+  it("will not reach outside the photos folder", async () => {
     const outside = path.join(uploadsDir, "..", "important.txt");
     fs.writeFileSync(outside, "keep me");
 
-    deletePhotoIfUnused({ db, uploadsDir }, "/uploads/../important.txt");
+    await deletePhotoIfUnused({ db, photos: new FolderStorage(uploadsDir) }, "/uploads/../important.txt");
 
     expect(fs.existsSync(outside)).toBe(true);
     fs.rmSync(outside, { force: true });
@@ -144,19 +145,19 @@ describe("the daily sweep", () => {
     return filePath;
   };
 
-  it("removes an old photo nothing refers to", () => {
+  it("removes an old photo nothing refers to", async () => {
     writePhoto("drink-orphan.png", 48 * 60 * 60 * 1000);
 
-    const removed = sweepUnusedPhotos({ db, uploadsDir });
+    const removed = await sweepUnusedPhotos({ db, photos: new FolderStorage(uploadsDir) });
 
     expect(removed).toEqual(["drink-orphan.png"]);
     expect(fs.existsSync(path.join(uploadsDir, "drink-orphan.png"))).toBe(false);
   });
 
-  it("leaves a recent photo alone, in case a drink is still being written", () => {
+  it("leaves a recent photo alone, in case a drink is still being written", async () => {
     writePhoto("drink-just-uploaded.png");
 
-    const removed = sweepUnusedPhotos({ db, uploadsDir });
+    const removed = await sweepUnusedPhotos({ db, photos: new FolderStorage(uploadsDir) });
 
     expect(removed).toEqual([]);
     expect(
@@ -164,20 +165,20 @@ describe("the daily sweep", () => {
     ).toBe(true);
   });
 
-  it("leaves photos that drinks are using, however old", () => {
+  it("leaves photos that drinks are using, however old", async () => {
     writePhoto("drink-in-use.png", 90 * 24 * 60 * 60 * 1000);
     db.prepare(
       "INSERT INTO drinks (bar_id, title, recipe, image_url) VALUES (?, 'Old', 'gin', '/uploads/drink-in-use.png')"
     ).run(barId);
 
-    const removed = sweepUnusedPhotos({ db, uploadsDir });
+    const removed = await sweepUnusedPhotos({ db, photos: new FolderStorage(uploadsDir) });
 
     expect(removed).toEqual([]);
   });
 
-  it("copes with the photos folder not being there yet", () => {
-    expect(() =>
-      sweepUnusedPhotos({ db, uploadsDir: path.join(uploadsDir, "nope") })
-    ).not.toThrow();
+  it("copes with the photos folder not being there yet", async () => {
+    await expect(
+      sweepUnusedPhotos({ db, photos: new FolderStorage(path.join(uploadsDir, "nope")) })
+    ).resolves.toEqual([]);
   });
 });

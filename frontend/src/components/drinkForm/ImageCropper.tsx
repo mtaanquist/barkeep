@@ -2,8 +2,8 @@ import React, { useState, useCallback, useEffect } from "react";
 import Cropper from "react-easy-crop";
 import { X, RotateCcw } from "lucide-react";
 import { Area } from "react-easy-crop";
-import { useApp } from "../hooks/useApp";
-import { useTranslation } from "../utils/translations";
+import { useApp } from "../../hooks/useApp";
+import { useTranslation } from "../../utils/translations";
 
 interface ImageCropperProps {
   imageUrl: string;

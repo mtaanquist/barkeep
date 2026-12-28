@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
 import App from "../src/App";
-import CustomerInterface from "../src/components/CustomerInterface";
-import RecipeView from "../src/components/RecipeView";
+import CustomerInterface from "../src/components/customer/CustomerInterface";
+import RecipeView from "../src/components/bartender/RecipeView";
 import { AppProvider } from "../src/context/AppContext";
 import { LiveUpdatesProvider } from "../src/context/LiveUpdatesContext";
 import {
