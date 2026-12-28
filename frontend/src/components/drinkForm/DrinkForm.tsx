@@ -1,19 +1,19 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronLeft } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useApp } from "../hooks/useApp";
-import type { Drink, Ingredient } from "../types";
-import { translations, useTranslation } from "../utils/translations";
-import { BASE_SPIRITS } from "../utils/spirits";
+import { useApp } from "../../hooks/useApp";
+import type { Drink, Ingredient } from "../../types";
+import { translations, useTranslation } from "../../utils/translations";
+import { BASE_SPIRITS } from "../../utils/spirits";
 import "@uiw/react-md-editor/markdown-editor.css";
 import "@uiw/react-markdown-preview/markdown.css";
-import LazyMDEditor from "./LazyMDEditor";
-import DrinkImageField, { type DrinkImage } from "./drinkForm/DrinkImageField";
+import LazyMDEditor from "../shared/LazyMDEditor";
+import DrinkImageField, { type DrinkImage } from "./DrinkImageField";
 import IngredientRows, {
   type IngredientRow,
-} from "./drinkForm/IngredientRows";
-import Field from "./Field";
-import ToggleRow from "./ToggleRow";
+} from "./IngredientRows";
+import Field from "../shared/Field";
+import ToggleRow from "../shared/ToggleRow";
 
 type T = (key: keyof typeof translations.en) => string;
 

@@ -1,11 +1,11 @@
 import React from "react";
 import { X, Clock, Users, ChefHat } from "lucide-react";
-import { useApp } from "../hooks/useApp";
-import { useCloseOnEscape } from "../hooks/useCloseOnEscape";
-import { useDialogFocus } from "../hooks/useDialogFocus";
-import type { DrinkToRead } from "../types";
-import { useTranslation } from "../utils/translations";
-import { LazyMarkdownViewer } from "./LazyMDEditor";
+import { useApp } from "../../hooks/useApp";
+import { useCloseOnEscape } from "../../hooks/useCloseOnEscape";
+import { useDialogFocus } from "../../hooks/useDialogFocus";
+import type { DrinkToRead } from "../../types";
+import { useTranslation } from "../../utils/translations";
+import { LazyMarkdownViewer } from "../shared/LazyMDEditor";
 
 interface RecipeViewProps {
   drink: DrinkToRead;

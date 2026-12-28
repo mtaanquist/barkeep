@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 
 import { AppProvider } from "../src/context/AppContext";
-import LandingPage from "../src/components/LandingPage";
+import LandingPage from "../src/components/landing/LandingPage";
 import OperatorPanel from "../src/components/operator/OperatorPanel";
 import { fakeApi, type FakeApi } from "./helpers";
 import type { OperatorBar } from "../src/types";

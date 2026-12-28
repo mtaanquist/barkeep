@@ -1,8 +1,8 @@
 import React, { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useApp } from "../hooks/useApp";
-import type { Bar, Language } from "../types";
-import { useTranslation } from "../utils/translations";
+import { useApp } from "../../hooks/useApp";
+import type { Bar, Language } from "../../types";
+import { useTranslation } from "../../utils/translations";
 import BarSelector from "./BarSelector";
 import BarCreator from "./BarCreator";
 import LoginForm from "./LoginForm";

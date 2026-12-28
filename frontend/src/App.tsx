@@ -7,20 +7,20 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import LandingPage from "./components/LandingPage";
+import LandingPage from "./components/landing/LandingPage";
 import BartenderShell from "./components/bartender/BartenderShell";
-import OrdersTab from "./components/OrdersTab";
-import MenuTab from "./components/MenuTab";
-import CategoriesTab from "./components/CategoriesTab";
+import OrdersTab from "./components/bartender/OrdersTab";
+import MenuTab from "./components/bartender/MenuTab";
+import CategoriesTab from "./components/bartender/CategoriesTab";
 import RegularsTab from "./components/bartender/RegularsTab";
 import IngredientsTab from "./components/bartender/IngredientsTab";
-import AnalyticsTab from "./components/AnalyticsTab";
-import SettingsTab from "./components/SettingsTab";
-import CustomerInterface from "./components/CustomerInterface";
-import DrinkForm from "./components/DrinkForm";
-import RecipeView from "./components/RecipeView";
-import ErrorDisplay from "./components/ErrorDisplay";
-import QRRedirect from "./components/QRRedirect";
+import AnalyticsTab from "./components/analytics/AnalyticsTab";
+import SettingsTab from "./components/bartender/SettingsTab";
+import CustomerInterface from "./components/customer/CustomerInterface";
+import DrinkForm from "./components/drinkForm/DrinkForm";
+import RecipeView from "./components/bartender/RecipeView";
+import ErrorDisplay from "./components/shared/ErrorDisplay";
+import QRRedirect from "./components/landing/QRRedirect";
 import OperatorPanel from "./components/operator/OperatorPanel";
 import { AppProvider } from "./context/AppContext";
 import { useApp } from "./hooks/useApp";

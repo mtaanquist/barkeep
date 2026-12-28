@@ -1,26 +1,26 @@
 import React, { useEffect, useState } from "react";
-import { saidPlainly } from "../utils/apiErrors";
+import { saidPlainly } from "../../utils/apiErrors";
 import { Coffee } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useApp } from "../hooks/useApp";
-import { useSessionManager } from "../hooks/useSessionManager";
-import type { Drink } from "../types";
-import { useTranslation } from "../utils/translations";
-import { ordersAreClosed } from "../utils/lastOrders";
-import { useGuestMenu } from "../hooks/useGuestMenu";
-import { useCloseOnEscape } from "../hooks/useCloseOnEscape";
+import { useApp } from "../../hooks/useApp";
+import { useSessionManager } from "../../hooks/useSessionManager";
+import type { Drink } from "../../types";
+import { useTranslation } from "../../utils/translations";
+import { ordersAreClosed } from "../../utils/lastOrders";
+import { useGuestMenu } from "../../hooks/useGuestMenu";
+import { useCloseOnEscape } from "../../hooks/useCloseOnEscape";
 import RandomDrinkModal from "./RandomDrinkModal";
-import ConfirmOrderModal from "./customer/ConfirmOrderModal";
-import DrinkGrid from "./customer/DrinkGrid";
-import GuestShell from "./customer/GuestShell";
-import OrderPlacedModal from "./customer/OrderPlacedModal";
-import PastOrdersPanel from "./customer/PastOrdersPanel";
+import ConfirmOrderModal from "./ConfirmOrderModal";
+import DrinkGrid from "./DrinkGrid";
+import GuestShell from "./GuestShell";
+import OrderPlacedModal from "./OrderPlacedModal";
+import PastOrdersPanel from "./PastOrdersPanel";
 import {
   FilterSheet,
   MenuChipRail,
   MenuSidebar,
   MenuSurpriseRow,
-} from "./customer/MenuFilters";
+} from "./MenuFilters";
 
 /** Statuses that mean a guest still has a drink on the go. */
 const IN_PROGRESS = ["new", "accepted", "ready"];

@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
-import CustomerInterface from "../src/components/CustomerInterface";
+import CustomerInterface from "../src/components/customer/CustomerInterface";
 import { AppProvider } from "../src/context/AppContext";
 import { LiveUpdatesProvider } from "../src/context/LiveUpdatesContext";
 import { aDrink, fakeApi, FakeEventSource, signIn } from "./helpers";

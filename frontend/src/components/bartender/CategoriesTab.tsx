@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Edit3, Trash2, Tag } from "lucide-react";
-import { useApp } from "../hooks/useApp";
-import type { Category } from "../types";
-import { translations, useTranslation } from "../utils/translations";
+import { useApp } from "../../hooks/useApp";
+import type { Category } from "../../types";
+import { translations, useTranslation } from "../../utils/translations";
 
 const CategoriesTab: React.FC = () => {
   const {

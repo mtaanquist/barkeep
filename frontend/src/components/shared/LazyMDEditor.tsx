@@ -1,6 +1,6 @@
 import { Suspense, lazy } from "react";
-import { useApp } from "../hooks/useApp";
-import { useTranslation } from "../utils/translations";
+import { useApp } from "../../hooks/useApp";
+import { useTranslation } from "../../utils/translations";
 
 // Lazy load the MD Editor to reduce initial bundle size
 const MDEditor = lazy(() => import("@uiw/react-md-editor"));

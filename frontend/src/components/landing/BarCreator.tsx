@@ -1,8 +1,8 @@
 import React from "react";
-import { useApp } from "../hooks/useApp";
-import type { Bar } from "../types";
-import { useTranslation } from "../utils/translations";
-import { ApiError } from "../utils/api";
+import { useApp } from "../../hooks/useApp";
+import type { Bar } from "../../types";
+import { useTranslation } from "../../utils/translations";
+import { ApiError } from "../../utils/api";
 
 interface BarCreatorProps {
   onBack: () => void;

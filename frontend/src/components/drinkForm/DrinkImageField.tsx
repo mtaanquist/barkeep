@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import ImageCropper from "../ImageCropper";
+import ImageCropper from "./ImageCropper";
 import { translations } from "../../utils/translations";
 
 export interface DrinkImage {

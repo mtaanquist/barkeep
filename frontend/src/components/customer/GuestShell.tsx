@@ -5,8 +5,8 @@ import { useApp } from "../../hooks/useApp";
 import { useSessionManager } from "../../hooks/useSessionManager";
 import { useLiveUpdates } from "../../hooks/useLiveUpdates";
 import { useTranslation } from "../../utils/translations";
-import { ConnectionLost } from "../ConnectionLost";
-import ThemeToggle from "../ThemeToggle";
+import { ConnectionLost } from "../shared/ConnectionLost";
+import ThemeToggle from "./ThemeToggle";
 import GuestDock from "./GuestDock";
 import GuestGreeting from "./GuestGreeting";
 

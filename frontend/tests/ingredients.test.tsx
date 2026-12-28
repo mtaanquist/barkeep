@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
 import IngredientsTab from "../src/components/bartender/IngredientsTab";
-import { DrinkForm } from "../src/components/DrinkForm";
+import { DrinkForm } from "../src/components/drinkForm/DrinkForm";
 import { translations, type TranslationKeys } from "../src/utils/translations";
 import {
   aDrink,

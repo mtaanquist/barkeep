@@ -1,7 +1,7 @@
 import React from "react";
 import { Star } from "lucide-react";
-import type { Drink } from "../types";
-import { translations } from "../utils/translations";
+import type { Drink } from "../../types";
+import { translations } from "../../utils/translations";
 
 interface DrinkCardProps {
   drink: Drink;
