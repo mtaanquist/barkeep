@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Trash2, RotateCcw, Download } from "lucide-react";
+import { Trash2, RotateCcw, Download, Upload } from "lucide-react";
 
 import { useApp } from "../../hooks/useApp";
 import { useTranslation } from "../../utils/translations";
-import type { OperatorBar } from "../../types";
+import { ApiError } from "../../utils/api";
+import { saidPlainly } from "../../utils/apiErrors";
+import type { OperatorBar, RestoreResult } from "../../types";
 
 const PRIMARY =
   "h-14 px-5 rounded-md bg-text text-text-inverse text-label transition-colors duration-(--duration-instant) hover:bg-neutral-800 disabled:bg-disabled-bg disabled:text-disabled-fg disabled:cursor-not-allowed cursor-pointer";
@@ -36,6 +38,12 @@ const OperatorPanel: React.FC = () => {
   const [withPhotos, setWithPhotos] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
+
+  const [backupFile, setBackupFile] = useState<File | null>(null);
+  const [confirmingRestore, setConfirmingRestore] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const [restored, setRestored] = useState<RestoreResult | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
 
   const loadBars = useCallback(async () => {
     try {
@@ -123,6 +131,36 @@ const OperatorPanel: React.FC = () => {
       setExportError(true);
     } finally {
       setExporting(false);
+    }
+  };
+
+  // A file going up, not JSON, so this cannot go through apiCall either: the
+  // browser has to set the type itself for the file to arrive.
+  const restoreFromCopy = async (file: File) => {
+    setRestoring(true);
+    setRestored(null);
+    setRestoreError(null);
+    try {
+      const form = new FormData();
+      form.append("backup", file);
+      const response = await fetch("/api/operator/restore", {
+        method: "POST",
+        body: form,
+        credentials: "include",
+      });
+      const body: unknown = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const problem = body as { error?: string; code?: string };
+        throw new ApiError(problem.error ?? "", response.status, problem.code);
+      }
+      setRestored(body as RestoreResult);
+      setBackupFile(null);
+      await loadBars();
+    } catch (error) {
+      setRestoreError(saidPlainly(error, t, "operatorRestoreError"));
+    } finally {
+      setRestoring(false);
+      setConfirmingRestore(false);
     }
   };
 
@@ -310,7 +348,67 @@ const OperatorPanel: React.FC = () => {
             </p>
           </div>
         </div>
+
+        <div className="bg-surface border border-border rounded-md overflow-hidden">
+          <div className="px-5 py-4 border-b border-border">
+            <h2 className="text-heading">{t("operatorRestoreTitle")}</h2>
+          </div>
+
+          <div className="px-5 py-4 space-y-4">
+            <p className="text-body text-text-muted max-w-[60ch]">
+              {t("operatorRestoreBody")}
+            </p>
+
+            <input
+              type="file"
+              accept=".zip,application/zip"
+              aria-label={t("operatorRestoreFile")}
+              // Cleared after a restore, so the same file can't go twice by accident.
+              key={restored ? "done" : "choosing"}
+              onChange={(e) => setBackupFile(e.target.files?.[0] ?? null)}
+              className="block text-body"
+            />
+
+            <button
+              type="button"
+              onClick={() => setConfirmingRestore(true)}
+              disabled={!backupFile || restoring}
+              className={SECONDARY}
+            >
+              <Upload className="w-4 h-4" />
+              {restoring ? t("operatorRestoreBusy") : t("operatorRestoreButton")}
+            </button>
+
+            {restoreError && (
+              <p className="text-body text-danger">{restoreError}</p>
+            )}
+
+            {restored && (
+              <p className="text-body" role="status">
+                {t("operatorRestoreDone")
+                  .replace("{bars}", String(restored.bars))
+                  .replace("{orders}", String(restored.orders))
+                  .replace("{photos}", String(restored.photos))
+                  .replace("{file}", restored.savedAs)}
+                {restored.photosSkipped > 0 && ` ${t("operatorRestoreSkipped")}`}
+              </p>
+            )}
+
+            <p className="text-caption text-text-muted max-w-[60ch]">
+              {t("operatorRestoreSignOut")}
+            </p>
+          </div>
+        </div>
       </div>
+
+      {confirmingRestore && backupFile && (
+        <ConfirmRestore
+          fileName={backupFile.name}
+          busy={restoring}
+          onCancel={() => setConfirmingRestore(false)}
+          onConfirm={() => restoreFromCopy(backupFile)}
+        />
+      )}
 
       {confirming && (
         <ConfirmRemoval
@@ -391,6 +489,63 @@ const ConfirmRemoval: React.FC<ConfirmRemovalProps> = ({
             className={DANGER}
           >
             {t("operatorConfirmButton")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface ConfirmRestoreProps {
+  fileName: string;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+/** One more look before everything on the server is swapped out. */
+const ConfirmRestore: React.FC<ConfirmRestoreProps> = ({
+  fileName,
+  busy,
+  onCancel,
+  onConfirm,
+}) => {
+  const { language } = useApp();
+  const t = useTranslation(language);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-overlay flex items-start justify-center p-4 pt-24 overflow-y-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("operatorRestoreConfirmTitle")}
+        className="w-full max-w-md bg-surface-raised border border-border rounded-lg shadow-float overflow-hidden"
+      >
+        <div className="px-5 py-4 border-b border-border">
+          <h2 className="text-display">{t("operatorRestoreConfirmTitle")}</h2>
+        </div>
+
+        <div className="px-5 py-4">
+          <p className="text-body text-text-muted">
+            {t("operatorRestoreConfirmBody").replace("{file}", fileName)}
+          </p>
+        </div>
+
+        <div className="px-5 py-3 border-t border-border flex justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="h-12 px-4 rounded-md border border-border text-label text-text-muted transition-colors duration-(--duration-instant) hover:text-text cursor-pointer"
+          >
+            {t("cancel")}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy}
+            className={DANGER}
+          >
+            {busy ? t("operatorRestoreBusy") : t("operatorRestoreConfirmButton")}
           </button>
         </div>
       </div>

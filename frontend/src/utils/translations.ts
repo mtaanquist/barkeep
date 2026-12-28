@@ -335,6 +335,23 @@ export interface TranslationMap {
   operatorExportBusy: string;
   operatorExportWarning: string;
   operatorExportError: string;
+  operatorRestoreTitle: string;
+  operatorRestoreBody: string;
+  operatorRestoreFile: string;
+  operatorRestoreButton: string;
+  operatorRestoreBusy: string;
+  operatorRestoreSignOut: string;
+  /** {bars}, {orders} and {photos} are counts; {file} is a file name on the server. */
+  operatorRestoreDone: string;
+  operatorRestoreSkipped: string;
+  operatorRestoreError: string;
+  operatorRestoreNotABackup: string;
+  operatorRestoreTooNew: string;
+  operatorRestoreUnreadable: string;
+  operatorRestoreConfirmTitle: string;
+  /** {file} is the name of the chosen file. */
+  operatorRestoreConfirmBody: string;
+  operatorRestoreConfirmButton: string;
   operatorConfirmTitle: string;
   operatorConfirmBody: string;
   operatorConfirmButton: string;
@@ -787,6 +804,29 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     operatorExportWarning:
       "The file holds guests' names and their scrambled passwords. Keep it somewhere safe and delete it when you are done with it.",
     operatorExportError: "The copy could not be made. Please try again.",
+    operatorRestoreTitle: "Restore from a copy",
+    operatorRestoreBody:
+      "Puts a downloaded copy back in place of everything on this server. Photos come back too if the copy has them.",
+    operatorRestoreFile: "Copy to restore from",
+    operatorRestoreButton: "Restore from file",
+    operatorRestoreBusy: "Restoring…",
+    operatorRestoreSignOut:
+      "Bartenders and guests will all have to sign in again afterwards. What is here now is saved on the server first, beside the database.",
+    operatorRestoreDone:
+      "Restored {bars} bars, {orders} orders and {photos} photos. What was here before is saved as {file}.",
+    operatorRestoreSkipped:
+      "Some files in the photo folder were not pictures and were left out.",
+    operatorRestoreError: "The copy could not be restored. Nothing was changed.",
+    operatorRestoreNotABackup:
+      "That file is not a copy from this panel. Nothing was changed.",
+    operatorRestoreTooNew:
+      "That copy was made by a newer version of Barkeep. Update this server first. Nothing was changed.",
+    operatorRestoreUnreadable:
+      "That copy could not be read, so nothing was changed.",
+    operatorRestoreConfirmTitle: "Replace everything with this copy?",
+    operatorRestoreConfirmBody:
+      "Every bar, drink and order on this server will be replaced by the ones in {file}. Everyone will have to sign in again.",
+    operatorRestoreConfirmButton: "Replace everything",
 
     // What went wrong, in the bar's language
     errorOrdersClosed: "The bar has stopped taking orders",
@@ -1205,6 +1245,29 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     operatorExportWarning:
       "Filen indeholder gæsternes navne og deres krypterede adgangskoder. Gem den et sikkert sted, og slet den når du er færdig med den.",
     operatorExportError: "Kopien kunne ikke laves. Prøv igen.",
+    operatorRestoreTitle: "Gendan fra en kopi",
+    operatorRestoreBody:
+      "Lægger en hentet kopi tilbage i stedet for alt på denne server. Billederne kommer også tilbage, hvis kopien har dem.",
+    operatorRestoreFile: "Kopi der skal gendannes fra",
+    operatorRestoreButton: "Gendan fra fil",
+    operatorRestoreBusy: "Gendanner…",
+    operatorRestoreSignOut:
+      "Bartendere og gæster skal alle logge ind igen bagefter. Det der er her nu, gemmes først på serveren ved siden af databasen.",
+    operatorRestoreDone:
+      "Gendannede {bars} barer, {orders} bestillinger og {photos} billeder. Det der var her før, er gemt som {file}.",
+    operatorRestoreSkipped:
+      "Nogle filer i billedmappen var ikke billeder og blev udeladt.",
+    operatorRestoreError: "Kopien kunne ikke gendannes. Intet blev ændret.",
+    operatorRestoreNotABackup:
+      "Den fil er ikke en kopi fra dette panel. Intet blev ændret.",
+    operatorRestoreTooNew:
+      "Den kopi er lavet af en nyere version af Barkeep. Opdater denne server først. Intet blev ændret.",
+    operatorRestoreUnreadable:
+      "Kopien kunne ikke læses, så intet blev ændret.",
+    operatorRestoreConfirmTitle: "Erstat alt med denne kopi?",
+    operatorRestoreConfirmBody:
+      "Alle barer, drinks og bestillinger på denne server bliver erstattet af dem i {file}. Alle skal logge ind igen.",
+    operatorRestoreConfirmButton: "Erstat alt",
 
     // What went wrong, in the bar's language
     errorOrdersClosed: "Baren tager ikke længere imod bestillinger",

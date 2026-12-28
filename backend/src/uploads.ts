@@ -159,6 +159,36 @@ export function addPhotosTo(
 }
 
 /**
+ * Puts back one photo from a data download. The file has to be a picture we
+ * accept, under the extension that picture is kept as, or it is left out:
+ * anything else served from our own address could run in a guest's page.
+ * Gives back whether it was kept.
+ */
+export function restorePhoto(
+  uploadsDir: string,
+  name: string,
+  filePath: string
+): boolean {
+  const plainName = /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name);
+  const type = plainName ? sniffImageFile(filePath) : null;
+
+  if (!type || path.extname(name).toLowerCase() !== extensionFor(type)) {
+    fs.rmSync(filePath, { force: true });
+    return false;
+  }
+
+  // Copied rather than moved: the photos folder is usually a different disk
+  // from the scratch folder, and a move cannot cross between them. Written
+  // under a passing name first, so a guest never gets half a photo.
+  fs.mkdirSync(uploadsDir, { recursive: true });
+  const destination = fileFor(uploadsDir, name);
+  fs.copyFileSync(filePath, `${destination}.part`);
+  fs.renameSync(`${destination}.part`, destination);
+  fs.rmSync(filePath, { force: true });
+  return true;
+}
+
+/**
  * Deletes a photo, unless some other drink is still using it. Only ever
  * touches files inside the photos folder.
  */
