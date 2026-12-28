@@ -40,7 +40,9 @@ with the code, and three separate bugs came from it. Keep it on one origin.
 
 The database is SQLite, which is the right fit here and not something to
 outgrow. Photos are files on disk. Both live in mounted folders (`data/`,
-`uploads/`) that must survive an upgrade.
+`uploads/`) that must survive an upgrade. Photos can instead be kept in an S3
+bucket (`S3_BUCKET`); they are still served at `/uploads`, through the server.
+Only `uploads.ts` and `photoStorage.ts` know which.
 
 ## Database changes
 

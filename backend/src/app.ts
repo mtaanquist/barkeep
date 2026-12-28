@@ -11,6 +11,7 @@ import {
   TRUST_PROXY,
   NODE_ENV,
   OPERATOR_PASSWORD,
+  PHOTO_BUCKET,
   type TrustProxy,
 } from "./config.js";
 import { errorReply, route } from "./http.js";
@@ -25,6 +26,7 @@ import {
 } from "./rateLimit.js";
 import { createRealtime } from "./realtime.js";
 import { servePhotos } from "./uploads.js";
+import { choosePhotoStorage, type PhotoStorage } from "./photoStorage.js";
 import type { Db } from "./db/queries.js";
 
 import createBarRoutes from "./routes/bars.js";
@@ -38,6 +40,8 @@ import createOperatorRoutes from "./routes/operator.js";
 export interface AppOptions {
   db: Db;
   uploadsDir?: string;
+  /** Where photos are kept. Worked out from the settings when left out. */
+  photos?: PhotoStorage;
   frontendDir?: string;
   publicUrl?: string;
   trustProxy?: TrustProxy;
@@ -105,6 +109,7 @@ function securityPolicy(frontendDir: string) {
 export function createApp({
   db,
   uploadsDir = UPLOADS_DIR,
+  photos = choosePhotoStorage(uploadsDir, PHOTO_BUCKET),
   frontendDir = FRONTEND_DIR,
   publicUrl = PUBLIC_URL,
   trustProxy = TRUST_PROXY,
@@ -139,7 +144,7 @@ export function createApp({
   }
 
   // Drink photos, from the same address as everything else.
-  app.use("/uploads", servePhotos(uploadsDir));
+  app.use("/uploads", servePhotos(photos));
 
   app.get(
     "/api/health",
@@ -195,14 +200,14 @@ export function createApp({
   }
 
   app.use("/api/bars", createBarRoutes({ db, publicUrl }));
-  app.use("/api/drinks", createDrinkRoutes({ db, uploadsDir }));
+  app.use("/api/drinks", createDrinkRoutes({ db, photos }));
   app.use("/api/orders", createOrderRoutes(db));
   app.use("/api/auth", createAuthRoutes(db));
   app.use("/api/categories", createCategoryRoutes(db));
   app.use("/api/ingredients", createIngredientRoutes(db));
   app.use(
     "/api/operator",
-    createOperatorRoutes({ db, operatorPassword, uploadsDir })
+    createOperatorRoutes({ db, operatorPassword, photos })
   );
 
   // Must come before the catch-all below, or unknown addresses under /api

@@ -7,6 +7,7 @@ import path from "path";
 import sharp from "sharp";
 
 import { createApp } from "../src/app.js";
+import { FolderStorage } from "../src/photoStorage.js";
 import {
   makeTestApp,
   makeTestDatabase,
@@ -373,7 +374,7 @@ describe("catching up photos already on disk", () => {
       .toFile(small);
 
 
-    expect((await prepareStoredPhotos({ db, uploadsDir })).sort()).toEqual([
+    expect((await prepareStoredPhotos({ db, photos: new FolderStorage(uploadsDir) })).sort()).toEqual([
       "drink-big.jpg",
       "drink-small.jpg",
     ]);
@@ -395,7 +396,7 @@ describe("catching up photos already on disk", () => {
     ).toEqual({ image_url: "/uploads/drink-big.webp" });
 
     // Safe to run again: everything now fits, so nothing is touched twice.
-    expect(await prepareStoredPhotos({ db, uploadsDir })).toEqual([]);
+    expect(await prepareStoredPhotos({ db, photos: new FolderStorage(uploadsDir) })).toEqual([]);
   });
 });
 
@@ -481,7 +482,7 @@ describe("photos that go wrong", () => {
         .toFile(path.join(folder, name));
     }
 
-    expect((await prepareStoredPhotos({ db, uploadsDir: folder })).sort()).toEqual([
+    expect((await prepareStoredPhotos({ db, photos: new FolderStorage(folder) })).sort()).toEqual([
       "drink-one.png",
       "drink-two.png",
     ]);
@@ -506,7 +507,7 @@ describe("photos that go wrong", () => {
       ).run(title);
     }
 
-    await prepareStoredPhotos({ db, uploadsDir: folder });
+    await prepareStoredPhotos({ db, photos: new FolderStorage(folder) });
 
     expect(
       db
@@ -601,7 +602,7 @@ describe("photos from before the types were narrowed", () => {
       .avif()
       .toFile(legacy);
 
-    expect(await prepareStoredPhotos({ db, uploadsDir: folder })).toEqual([]);
+    expect(await prepareStoredPhotos({ db, photos: new FolderStorage(folder) })).toEqual([]);
     expect(fs.existsSync(legacy)).toBe(true);
     expect(fs.existsSync(path.join(folder, "drink-legacy.webp"))).toBe(false);
   });
@@ -677,7 +678,7 @@ describe("what a photo keeps and what it loses", () => {
     // Stand in for a moving picture: more than one frame is what marks it.
     const pages = (await sharp(onDisk, { animated: true }).metadata()).pages ?? 1;
     if (pages > 1) {
-      expect(await prepareStoredPhotos({ db, uploadsDir: folder })).toEqual([]);
+      expect(await prepareStoredPhotos({ db, photos: new FolderStorage(folder) })).toEqual([]);
       expect(fs.existsSync(onDisk)).toBe(true);
     }
   });

@@ -12,6 +12,7 @@ import { one, type Db } from "./db/queries.js";
 import { openDatabase } from "./db/index.js";
 import { newestMigration } from "./db/migrate.js";
 import { restorePhoto } from "./uploads.js";
+import type { PhotoStorage } from "./photoStorage.js";
 
 // Reads back the zip that the operator panel's download makes, and puts it in
 // place of what the bar has now. The data from before is saved beside the
@@ -27,7 +28,7 @@ const LEFT_ALONE = new Set(["migrations", "sqlite_sequence"]);
 
 export interface RestoreOptions {
   db: Db;
-  uploadsDir: string;
+  photos: PhotoStorage;
   /** The uploaded zip. Left for the caller to remove. */
   zipPath: string;
   /** Where the change files are. Tests point this at their own. */
@@ -326,7 +327,7 @@ function savedName(dir: string, now: Date): string {
 /** Puts a data download back in place of the bar's current data. */
 export async function restoreFromExport({
   db,
-  uploadsDir,
+  photos: photoStorage,
   zipPath,
   migrationsDir,
   now = new Date(),
@@ -357,7 +358,7 @@ export async function restoreFromExport({
     let photos = 0;
     let photosSkipped = unpacked.photosSkipped;
     for (const { name, filePath } of unpacked.photos) {
-      if (restorePhoto(uploadsDir, name, filePath)) photos += 1;
+      if (await restorePhoto(photoStorage, name, filePath)) photos += 1;
       else photosSkipped += 1;
     }
 

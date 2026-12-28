@@ -188,6 +188,38 @@ machine.
 | `TZ`          | `UTC`                              | Which clock "today" is measured against, which decides what counts as today's orders.                               |
 | `OPERATOR_PASSWORD` | unset, panel off             | The password for the operator panel, which lists every bar and can retire a dead one. Leave it unset and the panel stays switched off. |
 | `SOFT_DELETE_RETENTION_DAYS` | `60`                | How many days a retired bar stays recoverable before it is removed for good.                                        |
+| `S3_BUCKET` and friends | unset, photos in `UPLOADS_DIR` | Keep drink photos in a storage bucket instead. See below. |
+
+### Keeping photos in a bucket
+
+Drink photos can live in a bucket at a storage provider (Amazon S3, Backblaze
+B2, Hetzner Object Storage, or anything else that speaks S3) instead of the
+`uploads/` folder. Guests still get them from the bar's own address; the bar
+fetches them from the bucket, so the bucket can stay private.
+
+| Variable               | What it is                                                                 |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `S3_BUCKET`            | The bucket's name. Setting it switches this on.                            |
+| `S3_ACCESS_KEY_ID`     | Key from the provider. Needed.                                             |
+| `S3_SECRET_ACCESS_KEY` | Its secret. Needed.                                                        |
+| `S3_ENDPOINT`          | The provider's address, e.g. `https://fsn1.your-objectstorage.com`. Leave out for Amazon. |
+| `S3_REGION`            | The provider's region, e.g. `fsn1`. Defaults to `us-east-1`.               |
+| `S3_PREFIX`            | A folder inside the bucket, if it holds other things too.                  |
+
+If `S3_BUCKET` is set without both keys, the bar refuses to start rather than
+quietly keep using the folder.
+
+Moving an existing bar across:
+
+1. Set the variables above and recreate the container.
+2. Copy the photos already in the folder into the bucket:
+   `docker compose exec barkeep npm run copy-photos`.
+   Safe to run again; photos already there are skipped.
+3. Check the menu. The `uploads/` folder is left as it was, so remove it
+   once you are happy.
+
+The data download from the operator panel still includes the photos, fetched
+from the bucket.
 
 ### Putting a proxy in front
 

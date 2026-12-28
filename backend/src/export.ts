@@ -7,10 +7,11 @@ import type { Response } from "express";
 
 import { one, type Db } from "./db/queries.js";
 import { addPhotosTo, countPhotos } from "./uploads.js";
+import type { PhotoStorage } from "./photoStorage.js";
 
 export interface ExportOptions {
   db: Db;
-  uploadsDir: string;
+  photos: PhotoStorage;
   /** Drink photos are the bulk of the size, so they are asked for. */
   includeUploads: boolean;
 }
@@ -25,11 +26,11 @@ export function exportName(now: Date = new Date()): string {
 }
 
 /** A few lines in the archive saying what it is and when it was taken. */
-function describe(
+async function describe(
   db: Db,
-  uploadsDir: string,
+  photos: PhotoStorage,
   includeUploads: boolean
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const lastMigration = one<{ name: string }>(
     db,
     "SELECT name FROM migrations ORDER BY name DESC LIMIT 1"
@@ -46,7 +47,7 @@ function describe(
     lastMigration: lastMigration?.name ?? null,
     bars: counts?.bars ?? 0,
     orders: counts?.orders ?? 0,
-    photos: countPhotos(uploadsDir),
+    photos: await countPhotos(photos),
     photosIncluded: includeUploads,
   };
 }
@@ -58,7 +59,7 @@ function describe(
  * that signs sign-in cookies, which must never leave the machine.
  */
 export async function streamExport(
-  { db, uploadsDir, includeUploads }: ExportOptions,
+  { db, photos, includeUploads }: ExportOptions,
   res: Response
 ): Promise<void> {
   const workDir = await fs.promises.mkdtemp(
@@ -69,7 +70,7 @@ export async function streamExport(
     // Counted before the copy is taken, so a bar that is still serving can
     // only ever make the archive hold more than the note claims. A note that
     // promised more than the file has would be the worse way round.
-    const manifest = describe(db, uploadsDir, includeUploads);
+    const manifest = await describe(db, photos, includeUploads);
 
     // A plain file copy would miss whatever is still in the write-ahead log,
     // so let SQLite settle it into one file for us.
@@ -103,12 +104,20 @@ export async function streamExport(
       name: "manifest.json",
     });
     archive.file(snapshot, { name: "data/bar.db" });
-    if (includeUploads) addPhotosTo(archive, uploadsDir, "uploads");
+    const browserGone = finished(res).catch(() => undefined);
+    // From a bucket the photos arrive one by one, and the download can be
+    // cancelled while they do.
+    if (includeUploads) {
+      await Promise.race([
+        addPhotosTo(archive, photos, "uploads").catch(giveUp),
+        browserGone,
+      ]);
+    }
+    if (res.destroyed) return;
 
     // A download cancelled part way stops the archive, and a stopped archive
     // never finishes. So also stop waiting once the browser has gone, or the
     // copy of the database below would never be cleaned up.
-    const browserGone = finished(res).catch(() => undefined);
     const done = archive.finalize().catch(giveUp);
     await Promise.race([done, browserGone]);
   } finally {

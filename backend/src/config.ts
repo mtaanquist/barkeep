@@ -91,3 +91,42 @@ export const OPERATOR_PASSWORD: string | undefined =
 // good. A whole row survives the wait, so a mistaken delete can be undone.
 export const SOFT_DELETE_RETENTION_DAYS: number =
   Number(process.env.SOFT_DELETE_RETENTION_DAYS) || 60;
+
+// Drink photos can be kept in a bucket at a storage provider (Amazon S3,
+// Backblaze B2, Hetzner and others that speak the same language) instead of in
+// UPLOADS_DIR. Off unless S3_BUCKET is set. Half a setup is refused on start,
+// rather than quietly falling back to the folder.
+export interface PhotoBucketSettings {
+  bucket: string;
+  endpoint: string | undefined;
+  region: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  prefix: string | undefined;
+}
+
+export function readPhotoBucket(
+  env: NodeJS.ProcessEnv = process.env
+): PhotoBucketSettings | null {
+  const bucket = env.S3_BUCKET?.trim();
+  if (!bucket) return null;
+
+  const accessKeyId = env.S3_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = env.S3_SECRET_ACCESS_KEY?.trim();
+  if (!accessKeyId || !secretAccessKey) {
+    throw new Error(
+      "S3_BUCKET is set, so S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are needed too."
+    );
+  }
+
+  return {
+    bucket,
+    endpoint: env.S3_ENDPOINT?.trim() || undefined,
+    region: env.S3_REGION?.trim() || "us-east-1",
+    accessKeyId,
+    secretAccessKey,
+    prefix: env.S3_PREFIX?.trim() || undefined,
+  };
+}
+
+export const PHOTO_BUCKET: PhotoBucketSettings | null = readPhotoBucket();
