@@ -1,4 +1,5 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { ApiErrorCode } from "../../shared/types.js";
 
 /** An error meant for the person using the app, with a status to send. */
 export class HttpError extends Error {
@@ -9,31 +10,31 @@ export class HttpError extends Error {
      * A short machine-readable tag the pages can branch on, when the same
      * status means different things (a claimed name vs. a wrong password).
      */
-    readonly code?: string
+    readonly code?: ApiErrorCode
   ) {
     super(message);
     this.name = "HttpError";
   }
 
-  static badRequest(message: string, code?: string): HttpError {
+  static badRequest(message: string, code?: ApiErrorCode): HttpError {
     return new HttpError(400, message, code);
   }
 
-  static notFound(message: string, code?: string): HttpError {
+  static notFound(message: string, code?: ApiErrorCode): HttpError {
     return new HttpError(404, message, code);
   }
 
-  static conflict(message: string, code?: string): HttpError {
+  static conflict(message: string, code?: ApiErrorCode): HttpError {
     return new HttpError(409, message, code);
   }
 
   /** Not signed in — no cookie, or one that no longer holds up. */
-  static unauthorized(message: string, code?: string): HttpError {
+  static unauthorized(message: string, code?: ApiErrorCode): HttpError {
     return new HttpError(401, message, code);
   }
 
   /** Signed in, but not as someone allowed to do this. */
-  static forbidden(message: string, code?: string): HttpError {
+  static forbidden(message: string, code?: ApiErrorCode): HttpError {
     return new HttpError(403, message, code);
   }
 }

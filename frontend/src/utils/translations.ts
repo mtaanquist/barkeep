@@ -379,6 +379,14 @@ export interface TranslationMap {
   errorFavouriteFailed: string;
   errorCancelFailed: string;
   categoryNamePlaceholder: string;
+  categoryCreatedOn: string;
+  confirmDeleteCategory: string;
+  errorCategoryExists: string;
+  errorCategoryInUse: string;
+  errorIngredientExists: string;
+  errorIngredientInUse: string;
+  errorOrderMovedOn: string;
+  errorAlreadyGone: string;
 
   // Ingredients
   ingredients: string;
@@ -854,6 +862,19 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     errorCancelFailed:
       "Something went wrong. Your order was not cancelled",
     categoryNamePlaceholder: "e.g. Summer drinks, bartender's favourites",
+    categoryCreatedOn: "Created {date}",
+    confirmDeleteCategory:
+      'Delete the category "{name}"? This cannot be undone.',
+    errorCategoryExists: "There is already a category with this name",
+    errorCategoryInUse:
+      "Some drinks are still in this category. Move them to another one first.",
+    errorIngredientExists: "There is already an ingredient with this name",
+    errorIngredientInUse:
+      "Some drinks still use this ingredient. Take it off them first.",
+    errorOrderMovedOn:
+      "This order was already changed on another screen",
+    errorAlreadyGone:
+      "That is no longer here. It may have been removed on another screen.",
   },
   da: {
     // Landing page (Danish)
@@ -1293,6 +1314,19 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
       "Noget gik galt. Dine favoritter blev ikke opdateret",
     errorCancelFailed: "Noget gik galt. Din bestilling er ikke annulleret",
     categoryNamePlaceholder: "f.eks. sommerdrinks, bartenderens favoritter",
+    categoryCreatedOn: "Oprettet {date}",
+    confirmDeleteCategory:
+      'Slet kategorien "{name}"? Det kan ikke fortrydes.',
+    errorCategoryExists: "Der findes allerede en kategori med det navn",
+    errorCategoryInUse:
+      "Der er stadig drinks i denne kategori. Flyt dem til en anden først.",
+    errorIngredientExists: "Der findes allerede en ingrediens med det navn",
+    errorIngredientInUse:
+      "Der er stadig drinks, der bruger denne ingrediens. Fjern den fra dem først.",
+    errorOrderMovedOn:
+      "Bestillingen er allerede ændret på en anden skærm",
+    errorAlreadyGone:
+      "Det findes ikke længere. Det er måske fjernet på en anden skærm.",
   },
 };
 

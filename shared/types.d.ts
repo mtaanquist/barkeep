@@ -282,8 +282,8 @@ export interface ApiError {
 }
 
 /**
- * A short tag on the errors a guest can actually run into, so the pages can
- * say it in the bar's language. The server's own message is English and is
+ * A short tag on the errors a guest or bartender can actually run into, so the
+ * pages can say it in the bar's language. The server's own message is English and is
  * only shown when there is no tag to go on.
  */
 export type ApiErrorCode =
@@ -302,4 +302,12 @@ export type ApiErrorCode =
   | "not_a_backup"
   | "backup_too_new"
   | "backup_unreadable"
-  | "restore_running";
+  | "restore_running"
+  | "password_too_short"
+  | "category_exists"
+  | "category_in_use"
+  | "ingredient_exists"
+  | "ingredient_in_use"
+  | "order_moved_on"
+  // An order, category or ingredient removed on another screen.
+  | "already_gone";

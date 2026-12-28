@@ -6,6 +6,7 @@ import type { IngredientWithUse } from "../../types";
 import { translations, useTranslation } from "../../utils/translations";
 import StockSwitch from "./StockSwitch";
 import ShoppingList from "./ShoppingList";
+import { saidPlainly } from "../../utils/apiErrors";
 
 type T = (key: keyof typeof translations.en) => string;
 
@@ -149,7 +150,7 @@ const IngredientsTab: React.FC = () => {
       await fetchIngredients();
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errorGeneric"));
+      setError(saidPlainly(err, t, "errorGeneric"));
       return false;
     } finally {
       setLoading(false);

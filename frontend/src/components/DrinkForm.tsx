@@ -14,6 +14,7 @@ import IngredientRows, {
 } from "./drinkForm/IngredientRows";
 import Field from "./Field";
 import ToggleRow from "./ToggleRow";
+import { saidPlainly } from "../utils/apiErrors";
 
 type T = (key: keyof typeof translations.en) => string;
 
@@ -191,7 +192,7 @@ export const DrinkForm: React.FC<DrinkFormProps> = ({ drink, onDone }) => {
 
       onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errorGeneric"));
+      setError(saidPlainly(err, t, "errorGeneric"));
     } finally {
       setLoading(false);
     }
@@ -210,7 +211,7 @@ export const DrinkForm: React.FC<DrinkFormProps> = ({ drink, onDone }) => {
       setDrinks((prev) => prev.filter((d) => d.id !== drink.id));
       onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errorGeneric"));
+      setError(saidPlainly(err, t, "errorGeneric"));
     } finally {
       setLoading(false);
     }

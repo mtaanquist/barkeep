@@ -1,8 +1,9 @@
 import { ApiError } from "./api";
+import type { ApiErrorCode } from "../types";
 import type { TranslationKeys } from "./translations";
 
-/** What to say for each thing a guest can run into. */
-const SAYS: Partial<Record<string, TranslationKeys>> = {
+/** What to say for each thing a guest or bartender can run into. */
+const SAYS: Partial<Record<ApiErrorCode, TranslationKeys>> = {
   orders_closed: "errorOrdersClosed",
   drink_out_of_stock: "errorOutOfStock",
   order_limit_reached: "errorOrderLimit",
@@ -17,6 +18,12 @@ const SAYS: Partial<Record<string, TranslationKeys>> = {
   not_a_backup: "operatorRestoreNotABackup",
   backup_too_new: "operatorRestoreTooNew",
   backup_unreadable: "operatorRestoreUnreadable",
+  category_exists: "errorCategoryExists",
+  category_in_use: "errorCategoryInUse",
+  ingredient_exists: "errorIngredientExists",
+  ingredient_in_use: "errorIngredientInUse",
+  order_moved_on: "errorOrderMovedOn",
+  already_gone: "errorAlreadyGone",
 };
 
 /**
@@ -33,7 +40,9 @@ export function saidPlainly(
   t: (key: TranslationKeys) => string,
   fallback: TranslationKeys
 ): string {
-  const said = err instanceof ApiError && err.code ? SAYS[err.code] : undefined;
+  const said = err instanceof ApiError && err.code
+      ? SAYS[err.code as ApiErrorCode]
+      : undefined;
   if (said) return t(said);
   // Sign-in attempts are rate limited, and the wait is worth knowing about.
   if (err instanceof ApiError && err.status === 429)

@@ -4,6 +4,7 @@ import { useApp } from "../hooks/useApp";
 import type { DrinkToRead, Order, OrderStatus } from "../types";
 import { statusPill, statusRail } from "../utils/orderStatus";
 import { useTranslation } from "../utils/translations";
+import { saidPlainly } from "../utils/apiErrors";
 
 /**
  * The drink an order was for, to read while making it. A drink taken off the
@@ -88,7 +89,7 @@ const OrdersTab: React.FC = () => {
         )
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errorGeneric"));
+      setError(saidPlainly(err, t, "errorGeneric"));
     } finally {
       setLoading(false);
     }
