@@ -4,6 +4,8 @@ import { Trash2, RotateCcw, Download } from "lucide-react";
 
 import { useApp } from "../../hooks/useApp";
 import { useTranslation } from "../../utils/translations";
+import { ApiError } from "../../utils/api";
+import { saidPlainly } from "../../utils/apiErrors";
 import type { OperatorBar } from "../../types";
 
 const PRIMARY =
@@ -28,6 +30,7 @@ const OperatorPanel: React.FC = () => {
   const [password, setPassword] = useState("");
   const [signInError, setSignInError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
 
   const [bars, setBars] = useState<OperatorBar[]>([]);
   const [loadError, setLoadError] = useState(false);
@@ -128,9 +131,17 @@ const OperatorPanel: React.FC = () => {
 
   const restore = async (bar: OperatorBar) => {
     setBusy(true);
+    setRestoreError(null);
     try {
       await apiCall(`/operator/bars/${bar.id}/restore`, { method: "POST" });
       await loadBars();
+    } catch (err) {
+      // Another bar took the name while this one was away.
+      setRestoreError(
+        err instanceof ApiError && err.code === "bar_name_taken"
+          ? t("operatorRestoreNameTaken")
+          : saidPlainly(err, t, "errorGeneric")
+      );
     } finally {
       setBusy(false);
     }
@@ -209,6 +220,11 @@ const OperatorPanel: React.FC = () => {
           <div className="bg-surface border border-border rounded-md overflow-hidden">
             <div className="px-5 py-4 border-b border-border">
               <h2 className="text-heading">{t("operatorBars")}</h2>
+              {restoreError && (
+                <p role="alert" className="text-body text-danger mt-1">
+                  {restoreError}
+                </p>
+              )}
             </div>
 
             <ul>
