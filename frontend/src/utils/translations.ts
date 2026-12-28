@@ -326,6 +326,7 @@ export interface TranslationMap {
   operatorOrders: string;
   operatorRemove: string;
   operatorRestore: string;
+  operatorRestoreNameTaken: string;
   operatorRetiredTag: string;
   operatorRemovedOnPrefix: string;
   operatorExportTitle: string;
@@ -795,6 +796,8 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     operatorOrders: "orders",
     operatorRemove: "Remove",
     operatorRestore: "Restore",
+    operatorRestoreNameTaken:
+      "Another bar has this name now. Rename that one before restoring this one.",
     operatorRetiredTag: "Removed",
     operatorRemovedOnPrefix: "Removed on",
     operatorConfirmTitle: "Remove this bar?",
@@ -1249,6 +1252,8 @@ export const translations: { en: TranslationMap; da: TranslationMap } = {
     operatorOrders: "bestillinger",
     operatorRemove: "Fjern",
     operatorRestore: "Gendan",
+    operatorRestoreNameTaken:
+      "En anden bar har det navn nu. Omdøb den, før du gendanner denne.",
     operatorRetiredTag: "Fjernet",
     operatorRemovedOnPrefix: "Fjernet den",
     operatorConfirmTitle: "Fjern denne bar?",

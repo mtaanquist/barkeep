@@ -285,3 +285,32 @@ describe("restoring from a copy", () => {
     ).toBeInTheDocument();
   });
 });
+
+// Restoring a bar whose name another bar has taken since did nothing at all.
+describe("restoring a bar", () => {
+  it("says why when another bar has taken its name", async () => {
+    fakeApi((path, options) => {
+      if (path.includes("/operator/me")) return undefined;
+      if (path.includes("/operator/login")) return { success: true };
+      if (path.includes("/restore") && options.method === "POST")
+        return new Refusal(409, {
+          error: "A bar with this name already exists",
+          code: "bar_name_taken",
+        });
+      if (path.includes("/operator/bars"))
+        return [aBarRow({ deletedAt: "2026-12-01 10:00:00" })];
+      return undefined;
+    });
+    renderAt("/operator");
+
+    fireEvent.change(await screen.findByPlaceholderText("Operator password"), {
+      target: { value: "back-of-house" },
+    });
+    fireEvent.click(screen.getByText("Sign in"));
+    fireEvent.click(await screen.findByText("Restore"));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Another bar has this name now. Rename that one before restoring this one."
+    );
+  });
+});
