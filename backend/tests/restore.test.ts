@@ -13,6 +13,7 @@ import {
   cleanUpTempDirs,
   seedBar,
   operatorCookie,
+  fakeBucket,
 } from "./helpers.js";
 import { runMigrations } from "../src/db/migrate.js";
 import { signSession } from "../src/auth/session.js";
@@ -236,6 +237,19 @@ describe("restoring from a downloaded copy", () => {
 
     expect(res.body.photos).toBe(1);
     expect(fs.readFileSync(path.join(target.uploadsDir, "drink-abc.jpg"))).toEqual(A_PHOTO);
+  });
+
+  it("puts the photos in the bucket when one is set up", async () => {
+    const bucket = fakeBucket({ prefix: "barkeep" });
+    const inBucket = makeTestApp({ operatorPassword: PASSWORD, photos: bucket.photos });
+    fs.writeFileSync(path.join(source.uploadsDir, "drink-abc.jpg"), A_PHOTO);
+    const zip = (await download(source.app, { uploads: true })).toBuffer();
+
+    const res = await restore(inBucket.app, zip);
+
+    expect(res.body.photos).toBe(1);
+    expect(bucket.objects.get("barkeep/drink-abc.jpg")?.body).toEqual(A_PHOTO);
+    expect(fs.readdirSync(inBucket.uploadsDir)).toEqual([]);
   });
 
   // Photos are served from the bar's own address, so a page slipped in among
