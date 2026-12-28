@@ -1,12 +1,12 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useApp } from "../hooks/useApp";
-import { useGuestClaim } from "../hooks/useGuestClaim";
-import type { Bar, SignedIn } from "../types";
-import { useTranslation } from "../utils/translations";
+import { useApp } from "../../hooks/useApp";
+import { useGuestClaim } from "../../hooks/useGuestClaim";
+import type { Bar, SignedIn } from "../../types";
+import { useTranslation } from "../../utils/translations";
 import LoginForm from "./LoginForm";
-import { ACTIVITY_KEY, rememberMe } from "../hooks/useSessionManager";
-import ToggleRow from "./ToggleRow";
+import { ACTIVITY_KEY, rememberMe } from "../../hooks/useSessionManager";
+import ToggleRow from "../shared/ToggleRow";
 
 const QRRedirect: React.FC = () => {
   const { id } = useParams<{ id: string }>();

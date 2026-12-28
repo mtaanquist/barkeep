@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ChevronRight, RefreshCw, Plus } from "lucide-react";
-import { useApp } from "../hooks/useApp";
-import type { Bar } from "../types";
-import { useTranslation } from "../utils/translations";
+import { useApp } from "../../hooks/useApp";
+import type { Bar } from "../../types";
+import { useTranslation } from "../../utils/translations";
 
 interface BarSelectorProps {
   onSelectBar: (bar: Bar) => void;

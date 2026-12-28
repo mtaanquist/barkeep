@@ -1,11 +1,11 @@
 import React from "react";
 import { Eye, Plus, Trash2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { useApp } from "../hooks/useApp";
-import type { Drink } from "../types";
-import { translations, useTranslation } from "../utils/translations";
-import StockSwitch from "./bartender/StockSwitch";
-import { saidPlainly } from "../utils/apiErrors";
+import { useApp } from "../../hooks/useApp";
+import type { Drink } from "../../types";
+import { translations, useTranslation } from "../../utils/translations";
+import StockSwitch from "./StockSwitch";
+import { saidPlainly } from "../../utils/apiErrors";
 
 type Sort = "default" | "alphabetical" | "category";
 type T = (key: keyof typeof translations.en) => string;

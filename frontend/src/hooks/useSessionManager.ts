@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useApp } from "../hooks/useApp";
+import { useApp } from "./useApp";
 
 const A_DAY = 24 * 60 * 60 * 1000;
 

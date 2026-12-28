@@ -1,6 +1,6 @@
 import React from "react";
-import { useApp } from "../hooks/useApp";
-import { useTranslation } from "../utils/translations";
+import { useApp } from "../../hooks/useApp";
+import { useTranslation } from "../../utils/translations";
 
 interface ErrorDisplayProps {
   error: string;

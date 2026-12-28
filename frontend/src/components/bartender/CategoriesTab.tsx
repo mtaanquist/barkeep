@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Edit3, Trash2, Tag } from "lucide-react";
-import { useApp } from "../hooks/useApp";
-import type { Category, Language } from "../types";
-import { translations, useTranslation } from "../utils/translations";
-import { saidPlainly } from "../utils/apiErrors";
+import { useApp } from "../../hooks/useApp";
+import type { Category, Language } from "../../types";
+import { translations, useTranslation } from "../../utils/translations";
+import { saidPlainly } from "../../utils/apiErrors";
 
 /** The day a category was made, written the way the bar's language does. */
 const createdOn = (value: string, language: Language) =>

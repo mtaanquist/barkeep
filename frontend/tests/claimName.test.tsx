@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-import LoginForm from "../src/components/LoginForm";
+import LoginForm from "../src/components/landing/LoginForm";
 import { AppProvider } from "../src/context/AppContext";
 import { aBar } from "./helpers";
 

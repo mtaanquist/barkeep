@@ -1,7 +1,7 @@
 import React from "react";
 import { Dices } from "lucide-react";
-import type { Drink } from "../types";
-import { translations } from "../utils/translations";
+import type { Drink } from "../../types";
+import { translations } from "../../utils/translations";
 
 interface RandomDrinkModalProps {
   drink: Drink;
