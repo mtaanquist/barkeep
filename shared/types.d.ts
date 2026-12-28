@@ -211,6 +211,18 @@ export interface OperatorBar {
   orderCount: number;
 }
 
+/** The reply to `POST /api/operator/restore`: what is in the bar now. */
+export interface RestoreResult {
+  bars: number;
+  orders: number;
+  /** Photos put back from the copy. Zero when it held none. */
+  photos: number;
+  /** Files in the copy's photo folder that were not pictures we accept. */
+  photosSkipped: number;
+  /** The file the data from before the restore was saved to, beside the database. */
+  savedAs: string;
+}
+
 /** The reply to `GET /api/operator/me`, or 401 with `ApiError` when not signed in. */
 export interface OperatorMe {
   operator: true;
@@ -286,4 +298,8 @@ export type ApiErrorCode =
   | "password_incorrect"
   | "name_claimed"
   | "has_open_orders"
-  | "bar_name_taken";
+  | "bar_name_taken"
+  | "not_a_backup"
+  | "backup_too_new"
+  | "backup_unreadable"
+  | "restore_running";

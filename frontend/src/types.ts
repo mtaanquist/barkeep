@@ -16,6 +16,7 @@ export type {
   OperatorBar,
   OrderStatus,
   Regular,
+  RestoreResult,
   SignedIn,
   UserType,
 } from "@shared/types";

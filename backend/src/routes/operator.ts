@@ -1,4 +1,7 @@
-import express, { type Router } from "express";
+import express, { type Request, type Response, type Router } from "express";
+import multer from "multer";
+import os from "os";
+import fs from "fs";
 
 import type { OperatorBar } from "../../../shared/types.js";
 import {
@@ -16,6 +19,7 @@ import {
   type Db,
 } from "../db/queries.js";
 import { streamExport } from "../export.js";
+import { restoreFromExport } from "../restore.js";
 import { requireOperator } from "../auth/middleware.js";
 import {
   clearOperatorCookie,
@@ -173,5 +177,45 @@ export default function createOperatorRoutes({
     })
   );
 
+  // Puts a download from above back in place of everything the bar has now.
+  // The panel asks first; the data from before is saved beside the database.
+  router.post(
+    "/restore",
+    route(async (req, res) => {
+      requireOperator(req);
+      await receiveBackup(req, res);
+
+      const zipPath = req.file?.path;
+      if (!zipPath) throw HttpError.badRequest("Choose a file to restore from.");
+
+      try {
+        res.json(await restoreFromExport({ db, uploadsDir, zipPath }));
+      } finally {
+        await fs.promises.rm(zipPath, { force: true });
+      }
+    })
+  );
+
   return router;
+}
+
+// Photos make a download big, so this is far above the limit for one photo.
+const MAX_BACKUP_BYTES = 2 * 1024 * 1024 * 1024;
+
+const backupUpload = multer({
+  dest: os.tmpdir(),
+  limits: { fileSize: MAX_BACKUP_BYTES, files: 1 },
+}).single("backup");
+
+/** Takes in the uploaded zip, only once the operator has been checked. */
+function receiveBackup(req: Request, res: Response): Promise<void> {
+  return new Promise((resolve, reject) => {
+    backupUpload(req, res, (error: unknown) => {
+      if (!error) return resolve();
+      if ((error as { code?: string }).code === "LIMIT_FILE_SIZE") {
+        return reject(HttpError.badRequest("That file is too large to restore."));
+      }
+      reject(error instanceof Error ? error : new Error(String(error)));
+    });
+  });
 }

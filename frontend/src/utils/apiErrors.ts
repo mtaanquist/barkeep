@@ -14,6 +14,9 @@ const SAYS: Partial<Record<string, TranslationKeys>> = {
   no_account_for_name: "errorNoAccount",
   password_incorrect: "errorWrongPassword",
   password_too_short: "errorPasswordTooShort",
+  not_a_backup: "operatorRestoreNotABackup",
+  backup_too_new: "operatorRestoreTooNew",
+  backup_unreadable: "operatorRestoreUnreadable",
 };
 
 /**

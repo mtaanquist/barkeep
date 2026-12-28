@@ -140,6 +140,16 @@ function stampOlderRows(db: Db, migrationsDir: string): void {
   }
 }
 
+/** The name of the newest change file this version of the app knows. */
+export function newestMigration(migrationsDir: string = MIGRATIONS_DIR): string | null {
+  if (!fs.existsSync(migrationsDir)) return null;
+  const files = fs
+    .readdirSync(migrationsDir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  return files.at(-1) ?? null;
+}
+
 export interface MigrateOptions {
   /** Where the .sql files live. Tests point this at a folder of their own. */
   migrationsDir?: string;
